@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../packages/shared-kernel/vendor/autoload.php';
 require_once __DIR__ . '/../../services/identity/bootstrap/autoload.php';
 
-use ExamHub\Identity\Infrastructure\IdentityApplicationFactory;
+use ExamHub\Identity\Bootstrap\IdentityApplicationFactory;
 use ExamHub\SharedKernel\Config\Env;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Database\MysqlPdoFactory;

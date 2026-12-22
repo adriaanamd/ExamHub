@@ -8,8 +8,8 @@ require_once __DIR__ . '/../../services/integrity/bootstrap/autoload.php';
 
 use ExamHub\Contracts\Auth\HybridTokenSessionVerifier;
 use ExamHub\Contracts\Telemetry\FailOpenHttpTelemetryPublisher;
-use ExamHub\Integrity\Application\ExamViolationService;
-use ExamHub\Integrity\Infrastructure\RoutineViolationRepository;
+use ExamHub\Integrity\Modules\Violations\Application\ExamViolationService;
+use ExamHub\Integrity\Modules\Violations\Infrastructure\RoutineViolationRepository;
 use ExamHub\SharedKernel\Config\Env;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Http\HttpTransport;

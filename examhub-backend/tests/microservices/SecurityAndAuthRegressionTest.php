@@ -7,7 +7,7 @@ require_once __DIR__ . '/../../packages/contracts/vendor/autoload.php';
 require_once __DIR__ . '/../../services/assessment/bootstrap/autoload.php';
 require_once __DIR__ . '/../../services/identity/bootstrap/autoload.php';
 
-use ExamHub\Assessment\Infrastructure\AssessmentApplicationFactory;
+use ExamHub\Assessment\Bootstrap\AssessmentApplicationFactory;
 use ExamHub\SharedKernel\Config\Env;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Database\RoutineGateway;

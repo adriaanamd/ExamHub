@@ -13,11 +13,11 @@ use ExamHub\Contracts\Routing\GatewayRouteCatalog;
 $failures = [];
 $backendRoot = dirname(__DIR__, 2);
 
-$serviceRouteFiles = [
-    GatewayRouteCatalog::SERVICE_IDENTITY => $backendRoot . '/services/identity/src/Presentation/IdentityRoutes.php',
-    GatewayRouteCatalog::SERVICE_ASSESSMENT => $backendRoot . '/services/assessment/src/Presentation/AssessmentRoutes.php',
-    GatewayRouteCatalog::SERVICE_ANALYTICS => $backendRoot . '/services/analytics/src/Presentation/AnalyticsRoutes.php',
-    GatewayRouteCatalog::SERVICE_INTEGRITY => $backendRoot . '/services/integrity/src/Presentation/IntegrityRoutes.php',
+$services = [
+    GatewayRouteCatalog::SERVICE_IDENTITY,
+    GatewayRouteCatalog::SERVICE_ASSESSMENT,
+    GatewayRouteCatalog::SERVICE_ANALYTICS,
+    GatewayRouteCatalog::SERVICE_INTEGRITY,
 ];
 
 $normalize = static function (string $path): string {
@@ -27,20 +27,28 @@ $normalize = static function (string $path): string {
     return $p;
 };
 
-foreach ($serviceRouteFiles as $service => $file) {
-    $src = file_get_contents($file);
-    if (!is_string($src)) {
-        $failures[] = "Unreadable route file: {$file}";
+foreach ($services as $service) {
+    $routeFiles = glob($backendRoot . "/services/{$service}/src/Modules/*/Presentation/*Routes.php") ?: [];
+    if ($routeFiles === []) {
+        $failures[] = "No module route files found for {$service}.";
         continue;
     }
 
-    preg_match_all("/->add\(\s*'([A-Z]+)'\s*,\s*'([^']+)'/", $src, $matches, PREG_SET_ORDER);
     $registered = [];
-    foreach ($matches as $m) {
-        if (str_starts_with($m[2], '/internal/') || $m[2] === '/health') {
+    foreach ($routeFiles as $file) {
+        $src = file_get_contents($file);
+        if (!is_string($src)) {
+            $failures[] = "Unreadable route file: {$file}";
             continue;
         }
-        $registered[$m[1] . ' ' . $normalize($m[2])] = true;
+
+        preg_match_all("/->add\(\s*'([A-Z]+)'\s*,\s*'([^']+)'/", $src, $matches, PREG_SET_ORDER);
+        foreach ($matches as $m) {
+            if (str_starts_with($m[2], '/internal/') || $m[2] === '/health') {
+                continue;
+            }
+            $registered[$m[1] . ' ' . $normalize($m[2])] = true;
+        }
     }
 
     $expectedRoutes = GatewayRouteCatalog::routesForService($service);

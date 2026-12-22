@@ -8,10 +8,10 @@ require_once __DIR__ . '/../../services/assessment/bootstrap/autoload.php';
 require_once __DIR__ . '/../../services/analytics/bootstrap/autoload.php';
 require_once __DIR__ . '/../../services/integrity/bootstrap/autoload.php';
 
-use ExamHub\Analytics\Infrastructure\AnalyticsApplicationFactory;
-use ExamHub\Assessment\Infrastructure\AssessmentApplicationFactory;
-use ExamHub\Identity\Infrastructure\IdentityApplicationFactory;
-use ExamHub\Integrity\Infrastructure\IntegrityApplicationFactory;
+use ExamHub\Analytics\Bootstrap\AnalyticsApplicationFactory;
+use ExamHub\Assessment\Bootstrap\AssessmentApplicationFactory;
+use ExamHub\Identity\Bootstrap\IdentityApplicationFactory;
+use ExamHub\Integrity\Bootstrap\IntegrityApplicationFactory;
 use ExamHub\SharedKernel\Config\Env;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Database\MysqlPdoFactory;
