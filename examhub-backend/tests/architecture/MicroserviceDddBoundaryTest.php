@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Enforces strict inward DDD dependency rules and zero cross-service source imports
- * across all four ExamHub microservices.
+ * Enforces per-module inward DDD dependency rules, cross-module isolation,
+ * and zero cross-service source imports across all four ExamHub microservices.
  */
 
 $servicesRoot = dirname(__DIR__, 2) . '/services';
@@ -26,6 +26,12 @@ foreach ($serviceDirs as $serviceDir) {
     $serviceFolder = basename($serviceDir);
     $expectedNamespace = ucfirst($serviceFolder);
 
+    foreach (['Domain', 'Application', 'Infrastructure', 'Presentation'] as $legacyFlatLayer) {
+        if (is_dir($srcDir . '/' . $legacyFlatLayer)) {
+            $violations[] = "{$srcDir}/{$legacyFlatLayer}: legacy flat layer directory must not exist; use Modules/<Module>/<Layer>/";
+        }
+    }
+
     $iterator = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($srcDir, FilesystemIterator::SKIP_DOTS),
     );
@@ -46,15 +52,19 @@ foreach ($serviceDirs as $serviceDir) {
         $imports = array_map('trim', $matches[1] ?? []);
 
         $normalizedPath = str_replace('\\', '/', $path);
+        $currentModule = null;
         $layer = null;
-        if (str_contains($normalizedPath, '/src/Domain/')) {
-            $layer = 'Domain';
-        } elseif (str_contains($normalizedPath, '/src/Application/')) {
-            $layer = 'Application';
-        } elseif (str_contains($normalizedPath, '/src/Infrastructure/')) {
-            $layer = 'Infrastructure';
-        } elseif (str_contains($normalizedPath, '/src/Presentation/')) {
-            $layer = 'Presentation';
+
+        if (preg_match('~/src/Modules/([^/]+)/(Domain|Application|Infrastructure|Presentation)/~', $normalizedPath, $m) === 1) {
+            $currentModule = $m[1];
+            $layer = $m[2];
+        } elseif (str_contains($normalizedPath, '/src/Shared/')) {
+            $layer = 'Shared';
+        } elseif (str_contains($normalizedPath, '/src/Bootstrap/')) {
+            $layer = 'Bootstrap';
+        } else {
+            $violations[] = "{$path}: file outside Modules/<Module>/<Layer>/, Shared/, or Bootstrap/";
+            continue;
         }
 
         foreach ($imports as $import) {
@@ -69,6 +79,7 @@ foreach ($serviceDirs as $serviceDir) {
                     str_contains($import, '\\Application\\') ||
                     str_contains($import, '\\Infrastructure\\') ||
                     str_contains($import, '\\Presentation\\') ||
+                    str_contains($import, '\\Bootstrap\\') ||
                     $import === 'PDO' ||
                     $import === 'PDOException' ||
                     $import === 'PDOStatement' ||
@@ -76,7 +87,7 @@ foreach ($serviceDirs as $serviceDir) {
                     str_starts_with($import, 'ExamHub\\SharedKernel\\Http\\') ||
                     str_starts_with($import, 'ExamHub\\SharedKernel\\Config\\')
                 ) {
-                    $violations[] = "{$path}: Domain layer violation ({$import})";
+                    $violations[] = "{$path}: Module Domain layer violation ({$import})";
                 }
             }
 
@@ -84,18 +95,50 @@ foreach ($serviceDirs as $serviceDir) {
                 if (
                     str_contains($import, '\\Infrastructure\\') ||
                     str_contains($import, '\\Presentation\\') ||
+                    str_contains($import, '\\Bootstrap\\') ||
                     $import === 'PDO' ||
                     str_starts_with($import, 'ExamHub\\SharedKernel\\Http\\') ||
                     str_starts_with($import, 'ExamHub\\SharedKernel\\Database\\DbConnection') ||
                     str_starts_with($import, 'ExamHub\\SharedKernel\\Database\\LogDbConnection')
                 ) {
-                    $violations[] = "{$path}: Application layer violation ({$import})";
+                    $violations[] = "{$path}: Module Application layer violation ({$import})";
+                }
+            }
+
+            if ($layer === 'Infrastructure' && $currentModule !== null) {
+                if (
+                    str_contains($import, '\\Application\\') ||
+                    str_contains($import, '\\Presentation\\') ||
+                    str_contains($import, '\\Bootstrap\\')
+                ) {
+                    $violations[] = "{$path}: Module Infrastructure layer violation ({$import})";
+                }
+
+                if (preg_match('/^ExamHub\\\\' . preg_quote($expectedNamespace, '/') . '\\\\Modules\\\\([^\\\\]+)\\\\Infrastructure\\\\/', $import, $otherModMatch) === 1) {
+                    if ($otherModMatch[1] !== $currentModule) {
+                        $violations[] = "{$path}: Cross-module Infrastructure import forbidden ({$import})";
+                    }
                 }
             }
 
             if ($layer === 'Presentation') {
-                if (str_contains($import, '\\Infrastructure\\')) {
-                    $violations[] = "{$path}: Presentation layer must not import Infrastructure ({$import})";
+                if (
+                    str_contains($import, '\\Infrastructure\\') ||
+                    str_contains($import, '\\Bootstrap\\')
+                ) {
+                    $violations[] = "{$path}: Presentation layer must not import Infrastructure or Bootstrap ({$import})";
+                }
+            }
+
+            if ($layer === 'Shared') {
+                if (
+                    str_contains($import, '\\Modules\\') ||
+                    str_contains($import, '\\Bootstrap\\') ||
+                    $import === 'PDO' ||
+                    str_starts_with($import, 'ExamHub\\SharedKernel\\Http\\') ||
+                    str_starts_with($import, 'ExamHub\\SharedKernel\\Database\\')
+                ) {
+                    $violations[] = "{$path}: Service Shared layer must stay framework-agnostic ({$import})";
                 }
             }
         }
@@ -107,4 +150,4 @@ if ($violations !== []) {
     exit(1);
 }
 
-fwrite(STDOUT, "Microservice DDD boundary check passed.\n");
+fwrite(STDOUT, "Microservice modular DDD boundary check passed.\n");
