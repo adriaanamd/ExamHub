@@ -17,5 +17,9 @@ final class RuntimePolicy
                 'PHP 8.5.12+ is required; detected ' . $version . '.',
             );
         }
+
+        if (date_default_timezone_get() !== 'UTC') {
+            date_default_timezone_set('UTC');
+        }
     }
 }

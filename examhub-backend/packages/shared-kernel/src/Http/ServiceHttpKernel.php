@@ -35,8 +35,13 @@ final class ServiceHttpKernel
 
         try {
             $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
-            $detectedBase = rtrim(str_replace('/index.php', '', $scriptName), '/');
-            $effectiveBase = $detectedBase === '' ? $basePath : $detectedBase;
+            $effectiveBase = $basePath;
+            if (str_ends_with($scriptName, '/index.php')) {
+                $detectedBase = rtrim(substr($scriptName, 0, -strlen('/index.php')), '/');
+                if ($detectedBase !== '') {
+                    $effectiveBase = $detectedBase;
+                }
+            }
 
             $request = Request::fromGlobals($effectiveBase);
             $requestId = $request->correlationId();
