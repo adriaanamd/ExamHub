@@ -2,22 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Shared\Config\AppConfig;
-use App\Shared\Config\Env;
-use App\Shared\Database\DbConnection;
-use App\Shared\Database\MysqlPdoFactory;
-use App\Shared\Database\RoutineGateway;
-use App\Shared\Database\SqlScriptRunner;
-use App\Shared\Security\AesGcmCrypto;
-use App\Shared\Security\EncryptionRepairService;
-use App\Shared\Security\LegacyEncryptedDataRepair;
+use ExamHub\SharedKernel\Config\Env;
+use ExamHub\SharedKernel\Config\ServiceConfig;
+use ExamHub\SharedKernel\Database\DbConnection;
+use ExamHub\SharedKernel\Database\MysqlPdoFactory;
+use ExamHub\SharedKernel\Database\RoutineGateway;
+use ExamHub\SharedKernel\Database\SqlScriptRunner;
+use ExamHub\SharedKernel\Security\AesGcmCrypto;
+use ExamHub\SharedKernel\Security\EncryptionRepairService;
+use ExamHub\SharedKernel\Security\LegacyEncryptedDataRepair;
 
-require_once __DIR__ . '/../bootstrap/autoload.php';
+require_once __DIR__ . '/../packages/shared-kernel/vendor/autoload.php';
 
-/**
- * Connect to an already-provisioned database and apply the repo SQL files
- * without assuming hardcoded local database names.
- */
 function bootstrapPdo(
     string $host,
     int $port,
@@ -26,8 +22,7 @@ function bootstrapPdo(
     string $password,
     string $sslMode = '',
     ?string $sslCa = null,
-): PDO
-{
+): PDO {
     return MysqlPdoFactory::create(
         $host,
         $port,
@@ -54,8 +49,10 @@ function discoverSqlPaths(string $databaseDir, string $pattern): array
 }
 
 try {
-    $env = new Env(__DIR__ . '/../.env');
-    $config = AppConfig::fromEnv($env);
+    $envFile = is_file(__DIR__ . '/../services/identity/.env')
+        ? __DIR__ . '/../services/identity/.env'
+        : __DIR__ . '/../.env';
+    $config = ServiceConfig::fromEnv(new Env($envFile), 'bootstrap-cli');
     $databaseDir = __DIR__ . '/../database';
     $primarySqlPaths = discoverSqlPaths($databaseDir, 'app_*.sql');
     $logSqlPaths = discoverSqlPaths($databaseDir, 'logs_*.sql');
@@ -128,6 +125,6 @@ try {
     fwrite(STDOUT, sprintf("Submissions repaired: %d\n", $repairSummary['submissionsRepaired'] ?? 0));
     exit(0);
 } catch (Throwable $throwable) {
-    fwrite(STDERR, "FAIL: " . $throwable->getMessage() . "\n");
+    fwrite(STDERR, 'FAIL: ' . $throwable->getMessage() . "\n");
     exit(1);
 }

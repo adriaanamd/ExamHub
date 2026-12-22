@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Shared\Config\AppConfig;
-use App\Shared\Config\Env;
-use App\Shared\Database\LogDbConnection;
-use App\Shared\Database\RoutineGateway;
+use ExamHub\SharedKernel\Config\Env;
+use ExamHub\SharedKernel\Config\ServiceConfig;
+use ExamHub\SharedKernel\Database\LogDbConnection;
+use ExamHub\SharedKernel\Database\RoutineGateway;
 
-require_once __DIR__ . '/../bootstrap/autoload.php';
+require_once __DIR__ . '/../packages/shared-kernel/vendor/autoload.php';
 
 try {
-    $env = new Env(__DIR__ . '/../.env');
-    $config = AppConfig::fromEnv($env);
+    $envFile = is_file(__DIR__ . '/../services/integrity/.env')
+        ? __DIR__ . '/../services/integrity/.env'
+        : __DIR__ . '/../.env';
+    $config = ServiceConfig::fromEnv(new Env($envFile), 'retention-cli');
     $gateway = new RoutineGateway((new LogDbConnection($config))->pdo());
     $retentionDays = max(1, $config->logRetentionDays);
 
@@ -23,6 +25,6 @@ try {
     );
     exit(0);
 } catch (Throwable $throwable) {
-    fwrite(STDERR, "FAIL: " . $throwable->getMessage() . "\n");
+    fwrite(STDERR, 'FAIL: ' . $throwable->getMessage() . "\n");
     exit(1);
 }
