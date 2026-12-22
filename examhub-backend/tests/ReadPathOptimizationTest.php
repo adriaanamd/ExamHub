@@ -72,9 +72,9 @@ if (!is_string($reportService) || !str_contains($reportService, "sp_submission_q
     throw new RuntimeException('ReportService must call the scoped telemetry routine.');
 }
 
-$app006Position = strpos($compose, '06-app_006_migrate_fix_class_student_json_aggregation.sql');
-$app007Position = strpos($compose, '07-app_007_migrate_optimize_read_paths.sql');
-$logsPosition = strpos($compose, '08-logs_001_logging_routines.sql');
+$app006Position = strpos($compose, 'app_006_migrate_fix_class_student_json_aggregation.sql');
+$app007Position = strpos($compose, 'app_007_migrate_optimize_read_paths.sql');
+$logsPosition = strpos($compose, 'logs_001_logging_routines.sql');
 if ($app006Position === false || $app007Position === false || $logsPosition === false
     || $app006Position >= $app007Position || $app007Position >= $logsPosition) {
     throw new RuntimeException('Docker database migrations must remain ordered: app_006, app_007, then logs.');
