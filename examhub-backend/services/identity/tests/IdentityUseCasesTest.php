@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
-use ExamHub\Identity\Application\AuthService;
-use ExamHub\Identity\Application\TokenSettings;
-use ExamHub\Identity\Application\UserPayloadMapper;
-use ExamHub\Identity\Application\UserService;
-use ExamHub\Identity\Domain\AuthRepository;
-use ExamHub\Identity\Domain\UserRepository;
+use ExamHub\Identity\Modules\Auth\Application\AuthService;
+use ExamHub\Identity\Modules\Auth\Application\TokenSettings;
+use ExamHub\Identity\Modules\Auth\Domain\AuthRepository;
+use ExamHub\Identity\Modules\Users\Application\UserService;
+use ExamHub\Identity\Modules\Users\Domain\UserRepository;
+use ExamHub\Identity\Shared\UserPayloadMapper;
 use ExamHub\SharedKernel\Events\DomainEventDispatcher;
 use ExamHub\SharedKernel\Security\AesGcmCrypto;
 use ExamHub\SharedKernel\Security\JwtService;
@@ -69,8 +69,6 @@ $authRepo = new class($sessions, $usersById, $hasher) implements AuthRepository 
         return null;
     }
 
-    public function findUserById(string $userId): ?array { return $this->usersById[$userId] ?? null; }
-
     public function register(array $parameters): ?array
     {
         $row = [
@@ -85,7 +83,6 @@ $authRepo = new class($sessions, $usersById, $hasher) implements AuthRepository 
         return $row;
     }
 
-    public function updateProfile(array $parameters): ?array { return $this->usersById[$parameters[0]] ?? null; }
     public function createSession(array $parameters): void { $this->sessions[$parameters[2]] = $parameters[1]; }
     public function revokeSession(string $tokenHash): void { unset($this->sessions[$tokenHash]); }
 };
@@ -137,6 +134,7 @@ $userRepo = new class implements UserRepository {
     public function findById(string $userId): ?array { return null; }
     public function create(array $parameters): array { return []; }
     public function update(array $parameters): array { return []; }
+    public function updateProfile(array $parameters): ?array { return null; }
     public function delete(string $userId): void {}
 };
 $userService = new UserService($userRepo, $crypto, $hasher, $mapper, $normalizer);

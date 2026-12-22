@@ -2,23 +2,26 @@
 
 declare(strict_types=1);
 
-namespace ExamHub\Identity\Infrastructure;
+namespace ExamHub\Identity\Bootstrap;
 
 use ExamHub\Contracts\Telemetry\FailOpenHttpTelemetryPublisher;
 use ExamHub\Contracts\Telemetry\TelemetryPublisher;
-use ExamHub\Identity\Application\AuthService;
-use ExamHub\Identity\Application\ProfileService;
-use ExamHub\Identity\Application\SeedCredentials;
-use ExamHub\Identity\Application\SeedService;
-use ExamHub\Identity\Application\TokenSettings;
-use ExamHub\Identity\Application\UserService;
-use ExamHub\Identity\Presentation\AuthController;
-use ExamHub\Identity\Presentation\HealthController;
-use ExamHub\Identity\Presentation\IdentityRoutes;
-use ExamHub\Identity\Presentation\InternalIdentityController;
-use ExamHub\Identity\Presentation\ProfileController;
-use ExamHub\Identity\Presentation\ReseedController;
-use ExamHub\Identity\Presentation\UsersController;
+use ExamHub\Identity\Modules\Auth\Application\AuthService;
+use ExamHub\Identity\Modules\Auth\Application\TokenSettings;
+use ExamHub\Identity\Modules\Auth\Infrastructure\RoutineAuthRepository;
+use ExamHub\Identity\Modules\Auth\Presentation\AuthController;
+use ExamHub\Identity\Modules\Auth\Presentation\InternalAuthController;
+use ExamHub\Identity\Modules\Seed\Application\SeedCredentials;
+use ExamHub\Identity\Modules\Seed\Application\SeedService;
+use ExamHub\Identity\Modules\Seed\Infrastructure\RoutineSeedRepository;
+use ExamHub\Identity\Modules\Seed\Presentation\ReseedController;
+use ExamHub\Identity\Modules\Users\Application\ProfileService;
+use ExamHub\Identity\Modules\Users\Application\UserService;
+use ExamHub\Identity\Modules\Users\Infrastructure\RoutineUserRepository;
+use ExamHub\Identity\Modules\Users\Presentation\InternalUsersController;
+use ExamHub\Identity\Modules\Users\Presentation\ProfileController;
+use ExamHub\Identity\Modules\Users\Presentation\UsersController;
+use ExamHub\Identity\Shared\IdentityRowMapper;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Database\RoutineGateway;
 use ExamHub\SharedKernel\Events\DomainEventDispatcher;
@@ -37,6 +40,7 @@ final class IdentityApplicationFactory
      *   router: Router,
      *   authService: AuthService,
      *   userService: UserService,
+     *   profileService: ProfileService,
      *   seedService: SeedService,
      *   telemetry: TelemetryPublisher,
      *   events: DomainEventDispatcher
@@ -63,10 +67,17 @@ final class IdentityApplicationFactory
             events: $events,
         );
 
+        $userRepository = new RoutineUserRepository($gateway);
         $userService = new UserService(
-            repository: new RoutineUserRepository($gateway),
+            repository: $userRepository,
             crypto: $crypto,
             passwordHasher: $passwordHasher,
+            mapper: $mapper,
+            normalizer: $normalizer,
+        );
+        $profileService = new ProfileService(
+            repository: $userRepository,
+            crypto: $crypto,
             mapper: $mapper,
             normalizer: $normalizer,
         );
@@ -92,14 +103,15 @@ final class IdentityApplicationFactory
         );
 
         $router = new Router();
-        IdentityRoutes::register(
+        ModuleRegistry::register(
             $router,
             new HealthController(),
             new AuthController($authService),
-            new ProfileController(new ProfileService($authService)),
+            new InternalAuthController($authService),
+            new ProfileController($profileService),
             new UsersController($userService),
+            new InternalUsersController($userService),
             new ReseedController($seedService),
-            new InternalIdentityController($authService, $userService),
         );
 
         $telemetry = new FailOpenHttpTelemetryPublisher($config, new CurlHttpTransport());
@@ -108,6 +120,7 @@ final class IdentityApplicationFactory
             'router' => $router,
             'authService' => $authService,
             'userService' => $userService,
+            'profileService' => $profileService,
             'seedService' => $seedService,
             'telemetry' => $telemetry,
             'events' => $events,

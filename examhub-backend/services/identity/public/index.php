@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use ExamHub\Contracts\Telemetry\HttpTelemetryHelper;
-use ExamHub\Identity\Infrastructure\IdentityApplicationFactory;
+use ExamHub\Identity\Bootstrap\IdentityApplicationFactory;
 use ExamHub\SharedKernel\Config\Env;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Database\DbConnection;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
-use ExamHub\Identity\Domain\AuthUser;
-use ExamHub\Identity\Domain\UserRole;
+use ExamHub\Identity\Shared\AuthUser;
+use ExamHub\Identity\Shared\UserRole;
 use ExamHub\SharedKernel\Support\ApiException;
 
 $failures = [];
