@@ -16,7 +16,10 @@ test('FE-TAKE-001 student sees the anti-cheat rules before starting an exam', as
   await expect(page.getByRole('heading', { name: 'My Exams' })).toBeVisible();
   await page.getByRole('button', { name: 'Start Exam' }).click();
   await expect(page.getByRole('heading', { name: 'Logic Midterm' })).toBeVisible();
-  await expect(page.getByText(/Switching tabs, minimising the window, or leaving this page will be recorded as a violation\./)).toBeVisible();
+  await expect(
+    page.getByText(/Switching tabs, minimising the window, exiting full-screen, or leaving this page will be recorded as a violation\./),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enter Full Screen' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start Exam' })).toBeVisible();
   await expect(page.getByText(/After 3 violation\(s\) your exam will be automatically submitted\./)).toBeVisible();
 });
