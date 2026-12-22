@@ -2,19 +2,23 @@
 
 declare(strict_types=1);
 
-namespace ExamHub\Assessment\Infrastructure;
+namespace ExamHub\Assessment\Bootstrap;
 
-use ExamHub\Assessment\Application\ClassService;
-use ExamHub\Assessment\Application\ExamPayloadValidator;
-use ExamHub\Assessment\Application\ExamService;
-use ExamHub\Assessment\Application\ResultService;
-use ExamHub\Assessment\Application\StudentExamAccommodationService;
-use ExamHub\Assessment\Domain\AttemptWindowPolicy;
-use ExamHub\Assessment\Presentation\AssessmentRoutes;
-use ExamHub\Assessment\Presentation\ClassesController;
-use ExamHub\Assessment\Presentation\ExamsController;
-use ExamHub\Assessment\Presentation\HealthController;
-use ExamHub\Assessment\Presentation\ResultsController;
+use ExamHub\Assessment\Modules\Accommodations\Application\StudentExamAccommodationService;
+use ExamHub\Assessment\Modules\Accommodations\Domain\AttemptWindowPolicy;
+use ExamHub\Assessment\Modules\Accommodations\Infrastructure\RoutineAccommodationRepository;
+use ExamHub\Assessment\Modules\Accommodations\Presentation\AccommodationsController;
+use ExamHub\Assessment\Modules\Classes\Application\ClassService;
+use ExamHub\Assessment\Modules\Classes\Infrastructure\RoutineClassRepository;
+use ExamHub\Assessment\Modules\Classes\Presentation\ClassesController;
+use ExamHub\Assessment\Modules\Exams\Application\ExamPayloadValidator;
+use ExamHub\Assessment\Modules\Exams\Application\ExamService;
+use ExamHub\Assessment\Modules\Exams\Infrastructure\RoutineExamRepository;
+use ExamHub\Assessment\Modules\Exams\Presentation\ExamsController;
+use ExamHub\Assessment\Modules\Results\Application\ResultService;
+use ExamHub\Assessment\Modules\Results\Infrastructure\RoutineResultRepository;
+use ExamHub\Assessment\Modules\Results\Presentation\ResultsController;
+use ExamHub\Assessment\Shared\AssessmentRowMapper;
 use ExamHub\Contracts\Auth\HybridTokenSessionVerifier;
 use ExamHub\Contracts\Auth\TokenSessionVerifier;
 use ExamHub\Contracts\Telemetry\FailOpenHttpTelemetryPublisher;
@@ -40,6 +44,7 @@ final class AssessmentApplicationFactory
      *   resultService: ResultService,
      *   examService: ExamService,
      *   classService: ClassService,
+     *   accommodationService: StudentExamAccommodationService,
      *   events: DomainEventDispatcher
      * }
      */
@@ -88,10 +93,11 @@ final class AssessmentApplicationFactory
         );
 
         $router = new Router();
-        AssessmentRoutes::register(
+        ModuleRegistry::register(
             $router,
             new HealthController(),
             new ClassesController($classService),
+            new AccommodationsController($accommodationService),
             new ExamsController($examService),
             new ResultsController($resultService),
         );
@@ -112,6 +118,7 @@ final class AssessmentApplicationFactory
             'resultService' => $resultService,
             'examService' => $examService,
             'classService' => $classService,
+            'accommodationService' => $accommodationService,
             'events' => $events,
         ];
     }

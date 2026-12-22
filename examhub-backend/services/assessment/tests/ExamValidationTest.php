@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
-use ExamHub\Assessment\Application\ExamPayloadValidator;
+use ExamHub\Assessment\Modules\Exams\Application\ExamPayloadValidator;
 use ExamHub\SharedKernel\Support\ApiException;
 
 $failures = [];

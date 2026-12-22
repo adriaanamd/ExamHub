@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
-use ExamHub\Assessment\Domain\AttemptWindowPolicy;
-use ExamHub\Assessment\Domain\Classroom;
-use ExamHub\Assessment\Domain\Submission;
+use ExamHub\Assessment\Modules\Accommodations\Domain\AttemptWindowPolicy;
+use ExamHub\Assessment\Modules\Classes\Domain\Classroom;
+use ExamHub\Assessment\Modules\Results\Domain\Submission;
 use ExamHub\SharedKernel\Support\ApiException;
 
 $failures = [];

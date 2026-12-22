@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
-use ExamHub\Assessment\Application\AssessmentRowMapperInterface;
-use ExamHub\Assessment\Application\ResultService;
-use ExamHub\Assessment\Application\StudentExamAccommodationService;
-use ExamHub\Assessment\Domain\AccommodationRepository;
-use ExamHub\Assessment\Domain\AttemptWindowPolicy;
-use ExamHub\Assessment\Domain\ClassRepository;
-use ExamHub\Assessment\Domain\ExamRepository;
-use ExamHub\Assessment\Domain\ResultRepository;
-use ExamHub\Assessment\Infrastructure\AssessmentRowMapper;
+use ExamHub\Assessment\Modules\Accommodations\Application\StudentExamAccommodationService;
+use ExamHub\Assessment\Modules\Accommodations\Domain\AccommodationRepository;
+use ExamHub\Assessment\Modules\Accommodations\Domain\AttemptWindowPolicy;
+use ExamHub\Assessment\Modules\Classes\Domain\ClassRepository;
+use ExamHub\Assessment\Modules\Exams\Domain\ExamRepository;
+use ExamHub\Assessment\Modules\Results\Application\ResultService;
+use ExamHub\Assessment\Modules\Results\Domain\ResultRepository;
+use ExamHub\Assessment\Shared\AssessmentRowMapper;
+use ExamHub\Assessment\Shared\AssessmentRowMapperInterface;
 use ExamHub\Contracts\Users\StudentDirectoryPort;
 use ExamHub\SharedKernel\Events\DomainEventDispatcher;
 use ExamHub\SharedKernel\Security\AesGcmCrypto;
