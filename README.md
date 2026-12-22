@@ -7,10 +7,10 @@ ExamHub is a containerized online examination platform refactored into a **domai
 - `examhub-frontend/` — React + TanStack Router + Vite + TypeScript SPA (Feature-Sliced Design)
 - `examhub-backend/`
   - `gateway/` — Nginx API gateway (`nginx.conf`, `Dockerfile`, and local PHP multi-service router `local-router.php`)
-  - `services/identity/` — Identity & Access Management (auth, JWT/sessions, profiles, user CRUD, reseed)
-  - `services/assessment/` — Assessment Management (classes, enrollments, exams, accommodations, attempts, grading)
-  - `services/analytics/` — Analytics & Reporting (reports, question analytics, admin overviews, scoped data, docs verify)
-  - `services/integrity/` — Integrity & Audit (violations, violation cases, fail-open request/audit logs, retention)
+  - `services/identity/` — Identity & Access Management (`Modules/{Auth,Users,Seed}`)
+  - `services/assessment/` — Assessment Management (`Modules/{Classes,Exams,Accommodations,Results}`)
+  - `services/analytics/` — Analytics & Reporting (`Modules/{Reports,Data,Docs}`)
+  - `services/integrity/` — Integrity & Audit (`Modules/{Violations,Logging,AdminAudit}`)
   - `packages/shared-kernel/` — Shared technical primitives (`Config`, `Database`, `Security`, `Http`, `Events`, `Runtime`)
   - `packages/contracts/` — Canonical route catalog (`GatewayRouteCatalog`) and inter-service client adapters
   - `database/` — Preserved MySQL/MariaDB schemas, migrations (`app_001..008`, `logs_001..005`), and stored routines
