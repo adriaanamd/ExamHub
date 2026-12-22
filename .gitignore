@@ -1,4 +1,5 @@
 examhub-backend/.env
+examhub-backend/infrastructure/ibm-cloud/*.env
 examhub-backend/vendor/
 examhub-backend/packages/*/vendor/
 examhub-backend/services/*/.env
@@ -10,3 +11,4 @@ examhub-frontend/frontend-dev.log
 examhub-frontend/frontend-dev.err
 examhub-frontend/playwright-report/
 examhub-frontend/test-results/
+.netlify/

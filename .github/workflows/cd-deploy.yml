@@ -38,6 +38,9 @@ jobs:
           - component: gateway
             dockerfile: examhub-backend/gateway/Dockerfile
             build_args: ""
+          - component: jobs
+            dockerfile: docker/jobs/Dockerfile
+            build_args: ""
           - component: frontend
             dockerfile: docker/frontend/Dockerfile
             build_args: "VITE_PHP_BASE_URL=/api"
@@ -83,7 +86,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}
 
   deploy-targets:
-    name: Trigger Render & Vercel Deployments
+    name: Trigger Render, IBM Cloud, Vercel & Netlify Deployments
     needs: publish-images
     if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -114,6 +117,31 @@ jobs:
             echo "No Render deploy hooks configured; skipping Render trigger."
           fi
 
+      - name: Update IBM Cloud Code Engine apps and jobs (if configured)
+        if: ${{ secrets.IBMCLOUD_API_KEY != '' && secrets.IBMCLOUD_CE_PROJECT != '' }}
+        env:
+          IBMCLOUD_API_KEY: ${{ secrets.IBMCLOUD_API_KEY }}
+          IBMCLOUD_REGION: ${{ vars.IBMCLOUD_REGION || 'us-south' }}
+          IBMCLOUD_RESOURCE_GROUP: ${{ vars.IBMCLOUD_RESOURCE_GROUP || 'Default' }}
+          IBMCLOUD_CE_PROJECT: ${{ secrets.IBMCLOUD_CE_PROJECT }}
+          OWNER_LOWER: ${{ github.repository_owner }}
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          curl -fsSL https://clis.cloud.ibm.com/install/linux | sh
+          ibmcloud plugin install code-engine -f
+          ibmcloud login --apikey "$IBMCLOUD_API_KEY" -r "$IBMCLOUD_REGION" -g "$IBMCLOUD_RESOURCE_GROUP"
+          ibmcloud ce project select --name "$IBMCLOUD_CE_PROJECT"
+          owner="$(echo "$OWNER_LOWER" | tr '[:upper:]' '[:lower:]')"
+          tag="sha-${GITHUB_SHA::7}"
+          for comp in identity assessment analytics integrity gateway; do
+            ibmcloud ce app update --name "examhub-${comp}" --image "ghcr.io/${owner}/examhub-${comp}:${tag}"
+          done
+          for job in examhub-db-bootstrap examhub-db-seed examhub-log-retention; do
+            if ibmcloud ce job get --name "$job" >/dev/null 2>&1; then
+              ibmcloud ce job update --name "$job" --image "ghcr.io/${owner}/examhub-jobs:${tag}"
+            fi
+          done
+
       - name: Deploy frontend to Vercel (if configured)
         if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
         env:
@@ -124,3 +152,14 @@ jobs:
           npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN" --cwd examhub-frontend
           npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN" --cwd examhub-frontend
           npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN" --cwd examhub-frontend
+
+      - name: Deploy frontend to Netlify (if configured)
+        if: ${{ secrets.NETLIFY_AUTH_TOKEN != '' && secrets.NETLIFY_SITE_ID != '' }}
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          VITE_PHP_BASE_URL: ${{ vars.VITE_PHP_BASE_URL }}
+        run: |
+          npm --prefix examhub-frontend ci
+          npm --prefix examhub-frontend run build
+          npx --yes netlify-cli@latest deploy --prod --dir=examhub-frontend/dist/client --site="$NETLIFY_SITE_ID"

@@ -1,4 +1,4 @@
-# Optional IBM Cloud Code Engine deployment blueprint (standard container specifications; no vendor lock-in)
+# IBM Cloud Code Engine deployment blueprint (standard container specifications; no vendor lock-in)
 apiVersion: examhub.io/v1
 kind: DeploymentBlueprint
 metadata:
@@ -12,6 +12,9 @@ spec:
     port: 80
     public: true
     healthCheckPath: /api/health
+    resources:
+      cpu: "0.25"
+      memory: "0.5G"
   services:
     - name: examhub-identity
       dockerfile: examhub-backend/services/identity/Dockerfile
@@ -20,15 +23,15 @@ spec:
       healthCheckPath: /health
       resources:
         cpu: "0.5"
-        memory: "512Mi"
+        memory: "1G"
     - name: examhub-assessment
       dockerfile: examhub-backend/services/assessment/Dockerfile
       port: 80
       public: false
       healthCheckPath: /health
       resources:
-        cpu: "1.0"
-        memory: "1Gi"
+        cpu: "1"
+        memory: "2G"
     - name: examhub-analytics
       dockerfile: examhub-backend/services/analytics/Dockerfile
       port: 80
@@ -36,7 +39,7 @@ spec:
       healthCheckPath: /health
       resources:
         cpu: "0.5"
-        memory: "512Mi"
+        memory: "1G"
     - name: examhub-integrity
       dockerfile: examhub-backend/services/integrity/Dockerfile
       port: 80
@@ -44,4 +47,24 @@ spec:
       healthCheckPath: /health
       resources:
         cpu: "0.5"
-        memory: "512Mi"
+        memory: "1G"
+  jobs:
+    - name: examhub-db-bootstrap
+      dockerfile: docker/jobs/Dockerfile
+      command: ["php", "/var/www/html/scripts/bootstrap_database.php"]
+      resources:
+        cpu: "0.25"
+        memory: "0.5G"
+    - name: examhub-db-seed
+      dockerfile: docker/jobs/Dockerfile
+      command: ["php", "/var/www/html/scripts/seed_core_accounts.php"]
+      resources:
+        cpu: "0.25"
+        memory: "0.5G"
+    - name: examhub-log-retention
+      dockerfile: docker/jobs/Dockerfile
+      command: ["php", "/var/www/html/scripts/purge_log_retention.php"]
+      schedule: "0 0 * * *"
+      resources:
+        cpu: "0.25"
+        memory: "0.5G"

@@ -9,12 +9,18 @@ ExamHub uses GitHub Actions workflows under `.github/workflows/` to verify front
 | Frontend CI | [frontend-ci.yml](../../.github/workflows/frontend-ci.yml) | `push` / `pull_request` on `master`, `main` | Runs `typecheck`, `test:architecture` (FSD boundaries & source-size checks), `build`, and all Playwright E2E specs (`test:e2e`). |
 | Backend CI | [backend-ci.yml](../../.github/workflows/backend-ci.yml) | `push` / `pull_request` on `master`, `main` | Installs Composer dependencies across root, `packages/*`, and `services/*`, lints PHP files, and runs `php examhub-backend/tests/run_all.php --with-db` against MariaDB 11.4. |
 | Docker Stack CI | [docker-ci.yml](../../.github/workflows/docker-ci.yml) | `push` / `pull_request` on `master`, `main` | Validates `docker-compose.yml`, builds all 7 containers, boots the stack, verifies gateway/frontend health, checks `/api/internal/*` 403 isolation, and smoke-tests login + `/api/data/summary`. |
-| CD Publish & Deploy | [cd-deploy.yml](../../.github/workflows/cd-deploy.yml) | `push` on `master`, `main`, `v*` tags, `workflow_dispatch` | Publishes all 6 service/gateway/frontend images to GHCR (`ghcr.io/<owner>/examhub-<component>`) and optionally triggers Render deploy hooks and Vercel production deployment. |
+| CD Publish & Deploy | [cd-deploy.yml](../../.github/workflows/cd-deploy.yml) | `push` on `master`, `main`, `v*` tags, `workflow_dispatch` | Publishes all 7 service/gateway/jobs/frontend images to GHCR (`ghcr.io/<owner>/examhub-<component>`) and optionally deploys to Render, IBM Cloud Code Engine, Vercel, and Netlify. |
 
 ## Optional Deployment Secrets
 
 The CD workflow publishes images to GHCR using `GITHUB_TOKEN` with `packages: write`. External platform triggers are guarded and skipped when secrets are not set:
 
+- **IBM Cloud Code Engine ([deploy-code-engine.ps1](../../examhub-backend/infrastructure/ibm-cloud/deploy-code-engine.ps1)):**
+  - Secrets: `IBMCLOUD_API_KEY`, `IBMCLOUD_CE_PROJECT`
+  - Variables: `IBMCLOUD_REGION` (default `us-south`), `IBMCLOUD_RESOURCE_GROUP` (default `Default`)
+- **Netlify ([netlify.toml](../../netlify.toml)):**
+  - Secrets: `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`
+  - Variables: `VITE_PHP_BASE_URL`
 - **Render (`render.yaml` services):**
   - `RENDER_DEPLOY_HOOK_GATEWAY`
   - `RENDER_DEPLOY_HOOK_IDENTITY`
