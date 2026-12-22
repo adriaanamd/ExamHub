@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace ExamHub\Assessment\Domain;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use ExamHub\SharedKernel\Support\ApiException;
+use Throwable;
 
 final class AttemptWindowPolicy
 {
@@ -13,11 +16,11 @@ final class AttemptWindowPolicy
      */
     public function assertWithinAllowedWindow(array $policy, string $now): void
     {
-        $nowTs = strtotime($now);
-        $startTs = strtotime((string) ($policy['effectiveStartDate'] ?? ''));
-        $endTs = strtotime((string) ($policy['effectiveEndDate'] ?? ''));
+        $nowTs = self::parseUtcTimestamp($now);
+        $startTs = self::parseUtcTimestamp((string) ($policy['effectiveStartDate'] ?? ''));
+        $endTs = self::parseUtcTimestamp((string) ($policy['effectiveEndDate'] ?? ''));
 
-        if ($nowTs === false || $startTs === false || $endTs === false || $nowTs < $startTs || $nowTs > $endTs) {
+        if ($nowTs === null || $startTs === null || $endTs === null || $nowTs < $startTs || $nowTs > $endTs) {
             throw new ApiException(409, 'Attempt is outside the allowed exam window.');
         }
     }
@@ -27,10 +30,10 @@ final class AttemptWindowPolicy
      */
     public function isAttemptStillOpen(array $attempt, string $now): bool
     {
-        $nowTs = strtotime($now);
-        $startedAtTs = strtotime((string) ($attempt['startedAt'] ?? ''));
-        $windowEndTs = strtotime((string) ($attempt['effectiveWindowEndAt'] ?? ''));
-        if ($nowTs === false || $startedAtTs === false || $windowEndTs === false) {
+        $nowTs = self::parseUtcTimestamp($now);
+        $startedAtTs = self::parseUtcTimestamp((string) ($attempt['startedAt'] ?? ''));
+        $windowEndTs = self::parseUtcTimestamp((string) ($attempt['effectiveWindowEndAt'] ?? ''));
+        if ($nowTs === null || $startedAtTs === null || $windowEndTs === null) {
             return false;
         }
 
@@ -64,5 +67,19 @@ final class AttemptWindowPolicy
                 ? $accommodation['accessibilityPreferences']
                 : [],
         ];
+    }
+
+    private static function parseUtcTimestamp(string $value): ?int
+    {
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        try {
+            return (new DateTimeImmutable($trimmed, new DateTimeZone('UTC')))->getTimestamp();
+        } catch (Throwable) {
+            return null;
+        }
     }
 }
