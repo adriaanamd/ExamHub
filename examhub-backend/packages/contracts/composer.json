@@ -1,0 +1,29 @@
+{
+    "name": "examhub/contracts",
+    "description": "Explicit inter-service contracts, route catalog, and client adapters for ExamHub microservices",
+    "type": "library",
+    "version": "1.0.0",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.5.12",
+        "examhub/shared-kernel": "^1.0"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../shared-kernel",
+            "options": {
+                "symlink": false
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "ExamHub\\Contracts\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}
