@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+$tests = [
+    __DIR__ . '/AnalyticsDomainTest.php',
+    __DIR__ . '/AnalyticsUseCasesTest.php',
+];
+
+foreach ($tests as $test) {
+    $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($test);
+    passthru($cmd, $code);
+    if ($code !== 0) {
+        exit($code);
+    }
+}
+
+fwrite(STDOUT, "All Analytics service tests passed.\n");
