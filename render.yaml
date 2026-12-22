@@ -9,12 +9,12 @@ services:
     buildFilter:
       paths:
         - api/**
-        - backend/**
+        - examhub-backend/**
         - docker/backend/**
         - .dockerignore
         - render.yaml
       ignoredPaths:
-        - frontend/**
+        - examhub-frontend/**
         - docs/**
     envVars:
       - fromGroup: examhub-aiven-mysql
@@ -36,18 +36,18 @@ services:
     runtime: docker
     dockerContext: .
     dockerfilePath: ./docker/backend/Dockerfile
-    dockerCommand: php /var/www/html/backend/scripts/purge_log_retention.php
+    dockerCommand: php /var/www/html/examhub-backend/scripts/purge_log_retention.php
     schedule: "0 0 * * *"
     autoDeployTrigger: commit
     buildFilter:
       paths:
         - api/**
-        - backend/**
+        - examhub-backend/**
         - docker/backend/**
         - .dockerignore
         - render.yaml
       ignoredPaths:
-        - frontend/**
+        - examhub-frontend/**
         - docs/**
     envVars:
       - fromGroup: examhub-aiven-mysql

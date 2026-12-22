@@ -8,11 +8,11 @@ COPY docker/backend/apache.conf /etc/apache2/conf-enabled/zz-examhub.conf
 
 WORKDIR /var/www/html
 COPY api ./api
-COPY backend ./backend
+COPY examhub-backend ./examhub-backend
 
 ENV COMPOSER_ALLOW_SUPERUSER=1
 RUN composer install \
-    --working-dir=/var/www/html/backend \
+    --working-dir=/var/www/html/examhub-backend \
     --no-dev \
     --optimize-autoloader \
     --no-interaction \

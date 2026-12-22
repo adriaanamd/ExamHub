@@ -2,10 +2,10 @@ FROM node:22.23.4-alpine AS build
 
 WORKDIR /app
 
-COPY frontend/package*.json ./
+COPY examhub-frontend/package*.json ./
 RUN npm ci
 
-COPY frontend ./
+COPY examhub-frontend ./
 
 ARG VITE_PHP_BASE_URL=/api
 ENV VITE_PHP_BASE_URL=${VITE_PHP_BASE_URL}
