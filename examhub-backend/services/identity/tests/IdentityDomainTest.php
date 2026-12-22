@@ -41,7 +41,7 @@ $entity = AuthUser::fromArray([
     'phone' => '',
 ]);
 $arr = $entity->toArray();
-if (($arr['department'] ?? null) !== 'Math' || ($arr['phone'] ?? 'x') !== null) {
+if (($arr['department'] ?? null) !== 'Math' || !array_key_exists('phone', $arr) || $arr['phone'] !== null) {
     $failures[] = 'AuthUser normalization failed.';
 }
 
