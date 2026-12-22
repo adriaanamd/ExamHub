@@ -1,0 +1,57 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-frontend:
+    name: Typecheck, FSD Architecture, Build & E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: examhub-frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm --prefix examhub-frontend ci
+
+      - name: Run TypeScript typecheck
+        run: npm --prefix examhub-frontend run typecheck
+
+      - name: Run FSD architecture and source-size checks
+        run: npm --prefix examhub-frontend run test:architecture
+
+      - name: Build production bundle
+        run: npm --prefix examhub-frontend run build
+
+      - name: Install Playwright Chromium browser
+        run: npx --prefix examhub-frontend playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite
+        run: npm --prefix examhub-frontend run test:e2e
+
+      - name: Upload Playwright report and traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            examhub-frontend/playwright-report
+            examhub-frontend/test-results
+          retention-days: 7

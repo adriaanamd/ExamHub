@@ -9,6 +9,7 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite dev",
+    "typecheck": "tsc --noEmit",
     "test:architecture": "node --test scripts/check-fsd-boundaries.test.mjs scripts/check-source-size.test.mjs && node scripts/check-fsd-boundaries.mjs --enforce && node scripts/check-source-size.mjs --enforce",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
