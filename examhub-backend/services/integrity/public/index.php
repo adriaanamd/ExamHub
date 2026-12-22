@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use ExamHub\Integrity\Infrastructure\IntegrityApplicationFactory;
+use ExamHub\Integrity\Bootstrap\IntegrityApplicationFactory;
 use ExamHub\SharedKernel\Config\Env;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Http\Request;

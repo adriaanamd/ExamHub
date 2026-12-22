@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
-use ExamHub\Integrity\Domain\ViolationOutcome;
-use ExamHub\Integrity\Domain\ViolationSeverity;
-use ExamHub\Integrity\Domain\ViolationType;
+use ExamHub\Integrity\Modules\Violations\Domain\ViolationOutcome;
+use ExamHub\Integrity\Modules\Violations\Domain\ViolationSeverity;
+use ExamHub\Integrity\Modules\Violations\Domain\ViolationType;
 use ExamHub\SharedKernel\Support\ApiException;
 
 $failures = [];

@@ -2,21 +2,23 @@
 
 declare(strict_types=1);
 
-namespace ExamHub\Integrity\Infrastructure;
+namespace ExamHub\Integrity\Bootstrap;
 
 use ExamHub\Contracts\Auth\HybridTokenSessionVerifier;
 use ExamHub\Contracts\Auth\TokenSessionVerifier;
-use ExamHub\Integrity\Application\AdminLogReadService;
-use ExamHub\Integrity\Application\AuditLogService;
-use ExamHub\Integrity\Application\ExamViolationService;
-use ExamHub\Integrity\Application\LogRetentionService;
-use ExamHub\Integrity\Application\RequestLogService;
-use ExamHub\Integrity\Application\ViolationCaseService;
-use ExamHub\Integrity\Presentation\AdminIntegrityController;
-use ExamHub\Integrity\Presentation\ExamViolationsController;
-use ExamHub\Integrity\Presentation\HealthController;
-use ExamHub\Integrity\Presentation\IntegrityRoutes;
-use ExamHub\Integrity\Presentation\InternalTelemetryController;
+use ExamHub\Integrity\Modules\AdminAudit\Application\AdminLogReadService;
+use ExamHub\Integrity\Modules\AdminAudit\Infrastructure\RoutineAdminLogReadRepository;
+use ExamHub\Integrity\Modules\AdminAudit\Presentation\AdminIntegrityController;
+use ExamHub\Integrity\Modules\Logging\Application\AuditLogService;
+use ExamHub\Integrity\Modules\Logging\Application\LogRetentionService;
+use ExamHub\Integrity\Modules\Logging\Application\RequestLogService;
+use ExamHub\Integrity\Modules\Logging\Infrastructure\RoutineLogRepository;
+use ExamHub\Integrity\Modules\Logging\Presentation\InternalTelemetryController;
+use ExamHub\Integrity\Modules\Violations\Application\ExamViolationService;
+use ExamHub\Integrity\Modules\Violations\Application\ViolationCaseService;
+use ExamHub\Integrity\Modules\Violations\Infrastructure\RoutineViolationCaseRepository;
+use ExamHub\Integrity\Modules\Violations\Infrastructure\RoutineViolationRepository;
+use ExamHub\Integrity\Modules\Violations\Presentation\ExamViolationsController;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Database\DbConnection;
 use ExamHub\SharedKernel\Database\LogDbConnection;
@@ -74,7 +76,7 @@ final class IntegrityApplicationFactory
         $adminLogReadService = new AdminLogReadService(new RoutineAdminLogReadRepository($logGateway));
 
         $router = new Router();
-        IntegrityRoutes::register(
+        ModuleRegistry::register(
             $router,
             new HealthController(),
             new ExamViolationsController($violationService, $caseService),
