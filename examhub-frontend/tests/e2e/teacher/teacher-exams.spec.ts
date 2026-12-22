@@ -21,14 +21,18 @@ test('FE-EXAMS-001 teacher cannot save an exam whose question marks exceed total
   await page.getByPlaceholder('e.g. Algebra Midterm Exam').fill('Playwright Validation Exam');
   await page.getByPlaceholder('Brief exam description...').fill('Used to validate teacher exam form rules.');
   await page.locator('input[type="number"]').nth(1).fill('5');
-  await page.getByRole('button', { name: 'Pick date & time' }).first().click();
+  const dateTriggers = page.locator('[data-slot="popover-trigger"]');
+  await dateTriggers.nth(0).click();
   await page.getByRole('button', { name: 'Go to next month' }).click();
   await page.getByRole('gridcell', { name: '10', exact: true }).click();
-  await page.getByRole('heading', { name: 'Create New Exam' }).click();
-  await page.getByRole('button', { name: 'Pick date & time' }).first().click();
+  await dateTriggers.nth(0).click();
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+
+  await dateTriggers.nth(1).click();
   await page.getByRole('button', { name: 'Go to next month' }).click();
   await page.getByRole('gridcell', { name: '11', exact: true }).click();
-  await page.getByRole('heading', { name: 'Create New Exam' }).click();
+  await dateTriggers.nth(1).click();
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
   await page.getByPlaceholder('Question text...').fill('What is the logical inverse of p -> q?');
   await page.getByPlaceholder('Option 1').fill('¬p ∨ q');
   await page.getByPlaceholder('Option 2').fill('p ∧ q');
