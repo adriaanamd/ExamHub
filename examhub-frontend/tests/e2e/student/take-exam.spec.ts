@@ -32,6 +32,8 @@ test('FE-TAKE-002 student is auto-submitted after the third anti-cheat violation
 
   await page.goto('/student/exams', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Start Exam' }).click();
+  await page.getByRole('checkbox', { name: /anti-cheat policy/i }).check();
+  await page.getByRole('button', { name: 'Enter Full Screen' }).click();
   await page.getByRole('button', { name: 'Start Exam' }).click();
 
   await expect(page.getByText('Q1 of 2')).toBeVisible();
@@ -42,7 +44,7 @@ test('FE-TAKE-002 student is auto-submitted after the third anti-cheat violation
       document.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     });
 
-    await expect(page.getByRole('heading', { name: 'Tab Switch Detected!' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Security Violation Detected!' })).toBeVisible();
     await expect(page.getByText(new RegExp(`Violation ${violationNumber} of 3`))).toBeVisible();
     await page.getByRole('button', { name: /I Understand/ }).click();
   }
