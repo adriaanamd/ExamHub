@@ -190,7 +190,44 @@ export async function seedSession(page: Page, user: User, token = 'playwright-to
   );
 }
 
+export function createSummaryFromData(data: AllData, role = 'student') {
+  const graded = data.submissions.filter(item => item.status === 'graded');
+  const pending = data.submissions.filter(item => item.status === 'submitted');
+  const averageScore = graded.length > 0
+    ? Math.round(graded.reduce((sum, item) => sum + (item.percentage ?? 0), 0) / graded.length)
+    : 0;
+
+  return {
+    role,
+    users: {
+      total: data.users.length,
+      students: data.users.filter(user => user.role === 'student').length,
+      teachers: data.users.filter(user => user.role === 'teacher').length,
+      admins: data.users.filter(user => user.role === 'admin').length,
+    },
+    exams: {
+      total: data.exams.length,
+      draft: data.exams.filter(exam => exam.status === 'draft').length,
+      published: data.exams.filter(exam => exam.status === 'published').length,
+      completed: data.exams.filter(exam => exam.status === 'completed').length,
+    },
+    classes: {
+      total: data.classes.length,
+      populated: data.classes.filter(cls => cls.studentIds.length > 0).length,
+      empty: data.classes.filter(cls => cls.studentIds.length === 0).length,
+    },
+    submissions: {
+      total: data.submissions.length,
+      pending: pending.length,
+      graded: graded.length,
+      averageScore,
+      passRate: graded.length > 0 ? 100 : 0,
+    },
+  };
+}
+
 export async function mockDataAll(page: Page, data: AllData) {
+  await page.route('**/api/data/summary', route => jsonOk(route, createSummaryFromData(data)));
   await page.route('**/api/data/all', route => jsonOk(route, data));
 }
 
