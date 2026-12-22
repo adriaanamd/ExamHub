@@ -231,7 +231,11 @@ try {
         if (is_resource($proc)) {
             $status = proc_get_status($proc);
             if (!empty($status['pid'])) {
-                exec(sprintf('taskkill /F /T /PID %d 2>NUL', (int) $status['pid']));
+                if (PHP_OS_FAMILY === 'Windows') {
+                    exec(sprintf('taskkill /F /T /PID %d 2>NUL', (int) $status['pid']));
+                } else {
+                    proc_terminate($proc);
+                }
             }
             proc_close($proc);
         }
