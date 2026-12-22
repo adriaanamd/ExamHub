@@ -1,0 +1,82 @@
+name: Docker Stack CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+concurrency:
+  group: docker-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-stack-smoke:
+    name: Build & Smoke-Test 7-Container Compose Stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Compose configuration
+        run: docker compose config -q
+
+      - name: Build container images
+        run: docker compose build
+
+      - name: Start full stack
+        run: docker compose up -d
+
+      - name: Wait for gateway and frontend health
+        run: |
+          for i in $(seq 1 60); do
+            gw=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/api/health || true)
+            fe=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/ || true)
+            if [ "$gw" = "200" ] && [ "$fe" = "200" ]; then
+              echo "Gateway and frontend are healthy (HTTP 200)"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Stack did not become healthy in time (gateway=$gw, frontend=$fe)" >&2
+          docker compose ps
+          docker compose logs --tail=80
+          exit 1
+
+      - name: Verify Nginx internal route isolation and authenticated API flow
+        run: |
+          set -euo pipefail
+
+          internal_status=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8081/api/internal/auth/introspect)
+          if [ "$internal_status" != "403" ]; then
+            echo "Expected 403 for /api/internal/* via gateway, got $internal_status" >&2
+            exit 1
+          fi
+
+          login_resp=$(curl -fsS -X POST http://127.0.0.1:8081/api/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"admin@examhub.local","password":"Admin123!"}')
+          token=$(node -e 'const d = JSON.parse(process.argv[1]); if (!d.token) process.exit(1); console.log(d.token);' "$login_resp")
+
+          summary_status=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer $token" \
+            http://127.0.0.1:8081/api/data/summary)
+          if [ "$summary_status" != "200" ]; then
+            echo "Expected 200 from /api/data/summary, got $summary_status" >&2
+            exit 1
+          fi
+
+          echo "Docker stack smoke checks passed."
+
+      - name: Collect container logs on failure
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --no-color --tail=200
+
+      - name: Tear down Docker stack
+        if: always()
+        run: docker compose down -v --remove-orphans
