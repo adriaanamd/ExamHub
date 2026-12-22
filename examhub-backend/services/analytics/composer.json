@@ -1,0 +1,39 @@
+{
+    "name": "examhub/analytics-service",
+    "description": "ExamHub Analytics and Reporting Microservice",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.5.12",
+        "examhub/shared-kernel": "^1.0",
+        "examhub/contracts": "^1.0"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../packages/shared-kernel",
+            "options": {
+                "symlink": false
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/contracts",
+            "options": {
+                "symlink": false
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "ExamHub\\Analytics\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "php tests/run_all.php"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}
