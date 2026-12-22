@@ -1,0 +1,47 @@
+# Optional IBM Cloud Code Engine deployment blueprint (standard container specifications; no vendor lock-in)
+apiVersion: examhub.io/v1
+kind: DeploymentBlueprint
+metadata:
+  name: examhub-microservices
+spec:
+  platform: ibm-cloud-code-engine-or-any-oci-host
+  gateway:
+    name: examhub-gateway
+    context: ../..
+    dockerfile: examhub-backend/gateway/Dockerfile
+    port: 80
+    public: true
+    healthCheckPath: /api/health
+  services:
+    - name: examhub-identity
+      dockerfile: examhub-backend/services/identity/Dockerfile
+      port: 80
+      public: false
+      healthCheckPath: /health
+      resources:
+        cpu: "0.5"
+        memory: "512Mi"
+    - name: examhub-assessment
+      dockerfile: examhub-backend/services/assessment/Dockerfile
+      port: 80
+      public: false
+      healthCheckPath: /health
+      resources:
+        cpu: "1.0"
+        memory: "1Gi"
+    - name: examhub-analytics
+      dockerfile: examhub-backend/services/analytics/Dockerfile
+      port: 80
+      public: false
+      healthCheckPath: /health
+      resources:
+        cpu: "0.5"
+        memory: "512Mi"
+    - name: examhub-integrity
+      dockerfile: examhub-backend/services/integrity/Dockerfile
+      port: 80
+      public: false
+      healthCheckPath: /health
+      resources:
+        cpu: "0.5"
+        memory: "512Mi"
