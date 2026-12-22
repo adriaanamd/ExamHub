@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { violationApi, type ViolationType } from '@/entities/violation';
-import { MAX_TAB_SWITCHES, VIOLATION_COOLDOWN_MS } from '../constants';
+import { MAX_TAB_SWITCHES, VIOLATION_COOLDOWN_MS } from '../model/constants';
 import { createExamFocusViolationState, resolveExamFocusViolation } from '../lib/focus-violation-state';
 
 interface UseExamAntiCheatParams {
