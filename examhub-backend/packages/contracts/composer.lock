@@ -1,0 +1,47 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "3b9deef2fafabc7153e77983839640c4",
+    "packages": [
+        {
+            "name": "examhub/shared-kernel",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../shared-kernel",
+                "reference": "a672c1ab8cf02afed3525151862ed22353d23ff6"
+            },
+            "require": {
+                "php": "^8.5.12"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ExamHub\\SharedKernel\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Technical primitives shared across ExamHub PHP microservices",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "php": "^8.5.12"
+    },
+    "platform-dev": {},
+    "plugin-api-version": "2.11.0"
+}
