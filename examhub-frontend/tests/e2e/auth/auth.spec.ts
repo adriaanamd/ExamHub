@@ -23,6 +23,8 @@ test('FE-AUTH-002 user can register as a student and land on the student workspa
   await page.getByPlaceholder('e.g. Computer Science').fill(users.student.department ?? '');
   await page.getByPlaceholder('Minimum 6 characters').fill('password123');
   await page.getByPlaceholder('Re-enter your password').fill('password123');
+  await page.getByRole('checkbox', { name: /Terms & Conditions/ }).check();
+  await page.getByRole('checkbox', { name: /Gordon College Data Privacy Policy/ }).check();
   await page.getByRole('button', { name: 'Create Account' }).click();
 
   await expect(page).toHaveURL(/\/student$/);
