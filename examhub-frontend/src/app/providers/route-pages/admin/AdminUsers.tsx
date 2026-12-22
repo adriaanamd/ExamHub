@@ -37,7 +37,7 @@ export function AdminUsers() {
 
   const openEdit = (u: User) => {
     setEditUser(u);
-    setForm({ name: u.name, email: u.email, password: u.password, role: u.role, department: u.department || '', phone: u.phone || '' });
+    setForm({ name: u.name, email: u.email, password: u.password ?? '', role: u.role, department: u.department || '', phone: u.phone || '' });
     setShowModal(true);
   };
 
