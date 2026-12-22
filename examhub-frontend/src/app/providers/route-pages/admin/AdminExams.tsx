@@ -161,8 +161,8 @@ export function AdminExams() {
                   <td className="px-6 py-3.5 text-gray-500">{cls?.name || '—'}</td>
                   <td className="px-6 py-3.5 text-gray-500">{teacher?.name || '—'}</td>
                   <td className="px-6 py-3.5">
-                    <Select value={exam.status} onValueChange={value => handleStatusChange(exam.id, value as ExamStatus)} size="sm">
-                      <SelectTrigger className="w-32">
+                    <Select value={exam.status} onValueChange={value => handleStatusChange(exam.id, value as ExamStatus)}>
+                      <SelectTrigger className="w-32" size="sm">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
