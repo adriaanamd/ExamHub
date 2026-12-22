@@ -1,54 +1,96 @@
 services:
   - type: web
-    name: examhub-api
+    name: examhub-gateway
     runtime: docker
     dockerContext: .
-    dockerfilePath: ./docker/backend/Dockerfile
+    dockerfilePath: ./examhub-backend/gateway/Dockerfile
     healthCheckPath: /api/health
     autoDeployTrigger: commit
     buildFilter:
       paths:
-        - api/**
-        - examhub-backend/**
-        - docker/backend/**
-        - .dockerignore
+        - examhub-backend/gateway/**
         - render.yaml
-      ignoredPaths:
-        - examhub-frontend/**
-        - docs/**
+
+  - type: pserv
+    name: examhub-identity
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./examhub-backend/services/identity/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - examhub-backend/packages/**
+        - examhub-backend/services/identity/**
+        - render.yaml
     envVars:
       - fromGroup: examhub-aiven-mysql
       - fromGroup: examhub-render-runtime
-      - key: SEED_ADMIN_EMAIL
-        sync: false
-      - key: SEED_ADMIN_PASSWORD
-        sync: false
-      - key: SEED_TEACHER_EMAIL
-        sync: false
-      - key: SEED_TEACHER_PASSWORD
-        sync: false
-      - key: SEED_STUDENT_EMAIL
-        sync: false
-      - key: SEED_STUDENT_PASSWORD
-        sync: false
+      - key: SERVICE_NAME
+        value: identity-service
+
+  - type: pserv
+    name: examhub-assessment
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./examhub-backend/services/assessment/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - examhub-backend/packages/**
+        - examhub-backend/services/assessment/**
+        - render.yaml
+    envVars:
+      - fromGroup: examhub-aiven-mysql
+      - fromGroup: examhub-render-runtime
+      - key: SERVICE_NAME
+        value: assessment-service
+
+  - type: pserv
+    name: examhub-analytics
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./examhub-backend/services/analytics/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - examhub-backend/packages/**
+        - examhub-backend/services/analytics/**
+        - render.yaml
+    envVars:
+      - fromGroup: examhub-aiven-mysql
+      - fromGroup: examhub-render-runtime
+      - key: SERVICE_NAME
+        value: analytics-service
+
+  - type: pserv
+    name: examhub-integrity
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./examhub-backend/services/integrity/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - examhub-backend/packages/**
+        - examhub-backend/services/integrity/**
+        - render.yaml
+    envVars:
+      - fromGroup: examhub-aiven-mysql
+      - fromGroup: examhub-render-runtime
+      - key: SERVICE_NAME
+        value: integrity-service
+
   - type: cron
     name: examhub-log-retention
     runtime: docker
     dockerContext: .
-    dockerfilePath: ./docker/backend/Dockerfile
+    dockerfilePath: ./examhub-backend/services/integrity/Dockerfile
     dockerCommand: php /var/www/html/examhub-backend/scripts/purge_log_retention.php
     schedule: "0 0 * * *"
     autoDeployTrigger: commit
-    buildFilter:
-      paths:
-        - api/**
-        - examhub-backend/**
-        - docker/backend/**
-        - .dockerignore
-        - render.yaml
-      ignoredPaths:
-        - examhub-frontend/**
-        - docs/**
     envVars:
       - fromGroup: examhub-aiven-mysql
       - fromGroup: examhub-render-runtime
@@ -56,7 +98,6 @@ services:
 envVarGroups:
   - name: examhub-aiven-mysql
     envVars:
-      # Aiven for MySQL connection values from the service overview.
       - key: DB_HOST
         sync: false
       - key: DB_PORT
@@ -69,10 +110,8 @@ envVarGroups:
         sync: false
       - key: DB_SSL_MODE
         value: verify-ca
-      # Absolute path to the Aiven CA certificate file, for example /etc/secrets/aiven-ca.pem.
       - key: DB_SSL_CA
         sync: false
-      # Set to DB_NAME when app and logs tables share one Aiven MySQL database.
       - key: LOG_DB_NAME
         sync: false
   - name: examhub-render-runtime
@@ -81,8 +120,12 @@ envVarGroups:
         generateValue: true
       - key: APP_ENCRYPTION_KEY
         generateValue: true
+      - key: INTERNAL_SERVICE_TOKEN
+        generateValue: true
       - key: AUTH_TOKEN_TTL_SECONDS
         value: "28800"
+      - key: AUTH_SESSION_IDLE_TTL_SECONDS
+        value: "1200"
       - key: LOG_RETENTION_DAYS
         value: "90"
       - key: CORS_ALLOW_ALL
