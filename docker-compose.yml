@@ -1,3 +1,28 @@
+x-common-env: &common-env
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_NAME: examhub
+  DB_USER: root
+  DB_PASS: root
+  LOG_DB_HOST: db
+  LOG_DB_PORT: 3306
+  LOG_DB_NAME: examhub_logs
+  LOG_DB_USER: root
+  LOG_DB_PASS: root
+  LOG_RETENTION_DAYS: 90
+  APP_JWT_SECRET: ${APP_JWT_SECRET:-dev-jwt-secret-change-me}
+  APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-base64:RaP/ZRjHT7vR6WD2xM5S7ldg3rk0+m939M+FvNrO7ds=}
+  AUTH_TOKEN_TTL_SECONDS: ${AUTH_TOKEN_TTL_SECONDS:-28800}
+  AUTH_SESSION_IDLE_TTL_SECONDS: ${AUTH_SESSION_IDLE_TTL_SECONDS:-1200}
+  IDENTITY_SERVICE_URL: http://identity:80
+  ASSESSMENT_SERVICE_URL: http://assessment:80
+  ANALYTICS_SERVICE_URL: http://analytics:80
+  INTEGRITY_SERVICE_URL: http://integrity:80
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-service-token-change-me}
+  AUTH_SESSION_MODE: rest
+  CORS_ALLOW_ALL: "${CORS_ALLOW_ALL:-true}"
+  CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-}"
+
 services:
   db:
     image: mysql:8.4
@@ -19,6 +44,8 @@ services:
       - ./examhub-backend/database/logs_003_migrate_add_violation_cases.sql:/docker-entrypoint-initdb.d/11-logs_003_migrate_add_violation_cases.sql:ro
       - ./examhub-backend/database/logs_004_migrate_fix_violation_case_procedures.sql:/docker-entrypoint-initdb.d/12-logs_004_migrate_fix_violation_case_procedures.sql:ro
       - ./examhub-backend/database/logs_005_admin_log_read_models.sql:/docker-entrypoint-initdb.d/13-logs_005_admin_log_read_models.sql:ro
+    networks:
+      - examhub_internal
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD || exit 1"]
       interval: 5s
@@ -26,44 +53,153 @@ services:
       retries: 20
       start_period: 20s
 
-  backend:
+  identity:
     build:
       context: .
-      dockerfile: docker/backend/Dockerfile
+      dockerfile: examhub-backend/services/identity/Dockerfile
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DB_HOST: db
-      DB_PORT: 3306
-      DB_NAME: examhub
-      DB_USER: root
-      DB_PASS: root
-      LOG_DB_HOST: db
-      LOG_DB_PORT: 3306
-      LOG_DB_NAME: examhub_logs
-      LOG_DB_USER: root
-      LOG_DB_PASS: root
-      LOG_RETENTION_DAYS: 90
-      APP_JWT_SECRET: dev-jwt-secret-change-me
-      APP_ENCRYPTION_KEY: base64:RaP/ZRjHT7vR6WD2xM5S7ldg3rk0+m939M+FvNrO7ds=
-      AUTH_TOKEN_TTL_SECONDS: 28800
-      CORS_ALLOW_ALL: "true"
+      <<: *common-env
+      SERVICE_NAME: identity-service
       SEED_ADMIN_NAME: System Administrator
-      SEED_ADMIN_EMAIL: admin@examhub.local
-      SEED_ADMIN_PASSWORD: Admin123!
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@examhub.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-Admin123!}
       SEED_ADMIN_DEPARTMENT: Administration
       SEED_TEACHER_NAME: Seed Teacher
-      SEED_TEACHER_EMAIL: teacher@examhub.local
-      SEED_TEACHER_PASSWORD: Teacher123!
+      SEED_TEACHER_EMAIL: ${SEED_TEACHER_EMAIL:-teacher@examhub.local}
+      SEED_TEACHER_PASSWORD: ${SEED_TEACHER_PASSWORD:-Teacher123!}
       SEED_TEACHER_DEPARTMENT: Education
       SEED_STUDENT_NAME: Seed Student
-      SEED_STUDENT_EMAIL: student@examhub.local
-      SEED_STUDENT_PASSWORD: Student123!
+      SEED_STUDENT_EMAIL: ${SEED_STUDENT_EMAIL:-student@examhub.local}
+      SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:-Student123!}
       SEED_STUDENT_DEPARTMENT: General Studies
+    networks:
+      - examhub_internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+
+  assessment:
+    build:
+      context: .
+      dockerfile: examhub-backend/services/assessment/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      SERVICE_NAME: assessment-service
+    networks:
+      - examhub_internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512M
+
+  analytics:
+    build:
+      context: .
+      dockerfile: examhub-backend/services/analytics/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      SERVICE_NAME: analytics-service
+    networks:
+      - examhub_internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+
+  integrity:
+    build:
+      context: .
+      dockerfile: examhub-backend/services/integrity/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      SERVICE_NAME: integrity-service
+    networks:
+      - examhub_internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 384M
+
+  gateway:
+    build:
+      context: .
+      dockerfile: examhub-backend/gateway/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      identity:
+        condition: service_healthy
+      assessment:
+        condition: service_healthy
+      analytics:
+        condition: service_healthy
+      integrity:
+        condition: service_healthy
     ports:
       - "8081:80"
+    networks:
+      - examhub_internal
+      - examhub_public
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
 
   frontend:
     build:
@@ -73,9 +209,28 @@ services:
         VITE_PHP_BASE_URL: /api
     restart: unless-stopped
     depends_on:
-      - backend
+      gateway:
+        condition: service_healthy
     ports:
       - "8080:80"
+    networks:
+      - examhub_public
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+networks:
+  examhub_internal:
+    driver: bridge
+  examhub_public:
+    driver: bridge
 
 volumes:
   db_data:
