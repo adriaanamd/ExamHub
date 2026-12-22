@@ -9,7 +9,6 @@ import {
 import {
   type ApiDocsVerifyCheck,
   type EndpointDoc,
-  PHP_BASE_URL,
 } from '@/entities/api-docs';
 import { PHP_BASE_URL } from '@/shared/api';
 import { endpointKey, METHOD_STYLES } from '../lib/api-reference';
