@@ -1,0 +1,19 @@
+{
+    "name": "examhub/shared-kernel",
+    "description": "Technical primitives shared across ExamHub PHP microservices",
+    "type": "library",
+    "version": "1.0.0",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.5.12"
+    },
+    "autoload": {
+        "psr-4": {
+            "ExamHub\\SharedKernel\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}
