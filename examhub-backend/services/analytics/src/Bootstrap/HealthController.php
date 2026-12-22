@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ExamHub\Analytics\Presentation;
+namespace ExamHub\Analytics\Bootstrap;
 
 final class HealthController
 {

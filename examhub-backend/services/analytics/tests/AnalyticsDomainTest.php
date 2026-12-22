@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
-use ExamHub\Analytics\Domain\QuestionAnalyticsCalculator;
+use ExamHub\Analytics\Modules\Reports\Domain\QuestionAnalyticsCalculator;
 
 $failures = [];
 

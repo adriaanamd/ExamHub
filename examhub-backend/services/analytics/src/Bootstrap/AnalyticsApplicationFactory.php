@@ -2,18 +2,19 @@
 
 declare(strict_types=1);
 
-namespace ExamHub\Analytics\Infrastructure;
+namespace ExamHub\Analytics\Bootstrap;
 
-use ExamHub\Analytics\Application\ApiDocsVerificationService;
-use ExamHub\Analytics\Application\DataService;
-use ExamHub\Analytics\Application\ReportService;
-use ExamHub\Analytics\Domain\QuestionAnalyticsCalculator;
-use ExamHub\Analytics\Presentation\AdminAnalyticsController;
-use ExamHub\Analytics\Presentation\AnalyticsRoutes;
-use ExamHub\Analytics\Presentation\DataController;
-use ExamHub\Analytics\Presentation\DocsController;
-use ExamHub\Analytics\Presentation\HealthController;
-use ExamHub\Analytics\Presentation\ReportsController;
+use ExamHub\Analytics\Modules\Data\Application\DataService;
+use ExamHub\Analytics\Modules\Data\Infrastructure\RoutineDataReadRepository;
+use ExamHub\Analytics\Modules\Data\Presentation\DataController;
+use ExamHub\Analytics\Modules\Docs\Application\ApiDocsVerificationService;
+use ExamHub\Analytics\Modules\Docs\Presentation\DocsController;
+use ExamHub\Analytics\Modules\Reports\Application\ReportService;
+use ExamHub\Analytics\Modules\Reports\Domain\QuestionAnalyticsCalculator;
+use ExamHub\Analytics\Modules\Reports\Infrastructure\RoutineReportRepository;
+use ExamHub\Analytics\Modules\Reports\Presentation\AdminAnalyticsController;
+use ExamHub\Analytics\Modules\Reports\Presentation\ReportsController;
+use ExamHub\Analytics\Shared\AnalyticsRowMapper;
 use ExamHub\Contracts\Auth\HybridTokenSessionVerifier;
 use ExamHub\Contracts\Auth\TokenSessionVerifier;
 use ExamHub\Contracts\Telemetry\FailOpenHttpTelemetryPublisher;
@@ -43,13 +44,16 @@ final class AnalyticsApplicationFactory
         $decoder = new EncryptedFieldDecoder($crypto, $normalizer);
         $mapper = new AnalyticsRowMapper($decoder, $normalizer);
 
-        $repository = new RoutineAnalyticsRepository($gateway, $mapper);
-        $dataService = new DataService($repository);
-        $reportService = new ReportService($repository, $dataService, new QuestionAnalyticsCalculator());
+        $dataRepository = new RoutineDataReadRepository($gateway, $mapper);
+        $dataService = new DataService($dataRepository);
+
+        $reportRepository = new RoutineReportRepository($gateway, $mapper);
+        $reportService = new ReportService($reportRepository, $dataService, new QuestionAnalyticsCalculator());
+
         $docsService = new ApiDocsVerificationService();
 
         $router = new Router();
-        AnalyticsRoutes::register(
+        ModuleRegistry::register(
             $router,
             new HealthController(),
             new AdminAnalyticsController($reportService),

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use ExamHub\Analytics\Infrastructure\AnalyticsApplicationFactory;
+use ExamHub\Analytics\Bootstrap\AnalyticsApplicationFactory;
 use ExamHub\Contracts\Telemetry\HttpTelemetryHelper;
 use ExamHub\SharedKernel\Config\Env;
 use ExamHub\SharedKernel\Config\ServiceConfig;

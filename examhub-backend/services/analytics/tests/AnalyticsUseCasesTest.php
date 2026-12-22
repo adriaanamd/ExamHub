@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
-use ExamHub\Analytics\Application\ApiDocsVerificationService;
-use ExamHub\Analytics\Application\DataService;
-use ExamHub\Analytics\Application\ReportService;
-use ExamHub\Analytics\Domain\AnalyticsRepository;
-use ExamHub\Analytics\Domain\QuestionAnalyticsCalculator;
-use ExamHub\Analytics\Infrastructure\AnalyticsApplicationFactory;
+use ExamHub\Analytics\Bootstrap\AnalyticsApplicationFactory;
+use ExamHub\Analytics\Modules\Data\Application\DataService;
+use ExamHub\Analytics\Modules\Data\Domain\DataReadRepository;
+use ExamHub\Analytics\Modules\Docs\Application\ApiDocsVerificationService;
+use ExamHub\Analytics\Modules\Reports\Application\ReportService;
+use ExamHub\Analytics\Modules\Reports\Domain\QuestionAnalyticsCalculator;
+use ExamHub\Analytics\Modules\Reports\Domain\ReportRepository;
 use ExamHub\SharedKernel\Config\Env;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Database\RoutineGateway;
@@ -22,7 +23,19 @@ if (($docs['summary']['required'] ?? 0) !== 13 || ($docs['summary']['missing'] ?
     $failures[] = 'ApiDocsVerificationService expected all 13 required endpoints to match GatewayRouteCatalog.';
 }
 
-$mockRepo = new class implements AnalyticsRepository {
+$mockDataRepo = new class implements DataReadRepository {
+    public function getScopedAllData(string $role, string $userId): array
+    {
+        return ['users' => [], 'exams' => [], 'classes' => [], 'submissions' => []];
+    }
+
+    public function getScopedSummary(string $role, string $userId): array
+    {
+        return ['role' => $role, 'totalUsers' => 3, 'studentUsers' => 1, 'teacherUsers' => 1, 'adminUsers' => 1, 'totalExams' => 2, 'draftExams' => 1, 'publishedExams' => 1, 'completedExams' => 0, 'totalClasses' => 1, 'populatedClasses' => 1, 'emptyClasses' => 0, 'totalSubmissions' => 4, 'pendingSubmissions' => 1, 'gradedSubmissions' => 3, 'averageScore' => 88.5, 'passRate' => 100.0];
+    }
+};
+
+$mockReportRepo = new class implements ReportRepository {
     public function getAdminExamsOverview(): array { return [['id' => 'e1', 'submissionCount' => 3]]; }
     public function getAdminResultsOverview(): array { return [['id' => 'r1', 'studentName' => 'Alice']]; }
     public function getExamPerformance(string $role, string $userId): array
@@ -33,19 +46,11 @@ $mockRepo = new class implements AnalyticsRepository {
     {
         return [[['total' => 2, 'passed' => 2, 'failed' => 0, 'passRate' => 100.0]], [], []];
     }
-    public function getScopedAllData(string $role, string $userId): array
-    {
-        return ['users' => [], 'exams' => [], 'classes' => [], 'submissions' => []];
-    }
-    public function getScopedSummary(string $role, string $userId): array
-    {
-        return ['role' => $role, 'totalUsers' => 3, 'studentUsers' => 1, 'teacherUsers' => 1, 'adminUsers' => 1, 'totalExams' => 2, 'draftExams' => 1, 'publishedExams' => 1, 'completedExams' => 0, 'totalClasses' => 1, 'populatedClasses' => 1, 'emptyClasses' => 0, 'totalSubmissions' => 4, 'pendingSubmissions' => 1, 'gradedSubmissions' => 3, 'averageScore' => 88.5, 'passRate' => 100.0];
-    }
     public function getScopedQuestionMetrics(string $role, string $userId): array { return []; }
 };
 
-$dataService = new DataService($mockRepo);
-$reportService = new ReportService($mockRepo, $dataService, new QuestionAnalyticsCalculator());
+$dataService = new DataService($mockDataRepo);
+$reportService = new ReportService($mockReportRepo, $dataService, new QuestionAnalyticsCalculator());
 
 $summary = $dataService->getSummary(['id' => 'a1', 'role' => 'admin']);
 if (($summary['users']['total'] ?? 0) !== 3 || ($summary['submissions']['averageScore'] ?? 0.0) !== 88.5) {
