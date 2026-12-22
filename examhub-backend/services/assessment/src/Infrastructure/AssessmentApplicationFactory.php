@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ExamHub\Assessment\Infrastructure;
+
+use ExamHub\Assessment\Application\ClassService;
+use ExamHub\Assessment\Application\ExamPayloadValidator;
+use ExamHub\Assessment\Application\ExamService;
+use ExamHub\Assessment\Application\ResultService;
+use ExamHub\Assessment\Application\StudentExamAccommodationService;
+use ExamHub\Assessment\Domain\AttemptWindowPolicy;
+use ExamHub\Assessment\Presentation\AssessmentRoutes;
+use ExamHub\Assessment\Presentation\ClassesController;
+use ExamHub\Assessment\Presentation\ExamsController;
+use ExamHub\Assessment\Presentation\HealthController;
+use ExamHub\Assessment\Presentation\ResultsController;
+use ExamHub\Contracts\Auth\HybridTokenSessionVerifier;
+use ExamHub\Contracts\Auth\TokenSessionVerifier;
+use ExamHub\Contracts\Telemetry\FailOpenHttpTelemetryPublisher;
+use ExamHub\Contracts\Telemetry\TelemetryPublisher;
+use ExamHub\Contracts\Users\HybridStudentDirectoryClient;
+use ExamHub\SharedKernel\Config\ServiceConfig;
+use ExamHub\SharedKernel\Database\RoutineGateway;
+use ExamHub\SharedKernel\Events\DomainEventDispatcher;
+use ExamHub\SharedKernel\Http\CurlHttpTransport;
+use ExamHub\SharedKernel\Http\Router;
+use ExamHub\SharedKernel\Security\AesGcmCrypto;
+use ExamHub\SharedKernel\Security\EncryptedFieldDecoder;
+use ExamHub\SharedKernel\Security\JwtService;
+use ExamHub\SharedKernel\Support\ValueNormalizer;
+
+final class AssessmentApplicationFactory
+{
+    /**
+     * @return array{
+     *   router: Router,
+     *   tokenVerifier: TokenSessionVerifier,
+     *   telemetry: TelemetryPublisher,
+     *   resultService: ResultService,
+     *   examService: ExamService,
+     *   classService: ClassService,
+     *   events: DomainEventDispatcher
+     * }
+     */
+    public static function create(ServiceConfig $config, RoutineGateway $gateway): array
+    {
+        $crypto = new AesGcmCrypto($config->encryptionKey);
+        $normalizer = new ValueNormalizer();
+        $decoder = new EncryptedFieldDecoder($crypto, $normalizer);
+        $mapper = new AssessmentRowMapper($decoder, $normalizer);
+        $events = new DomainEventDispatcher();
+        $windowPolicy = new AttemptWindowPolicy();
+        $httpTransport = new CurlHttpTransport();
+
+        $classRepo = new RoutineClassRepository($gateway);
+        $examRepo = new RoutineExamRepository($gateway);
+        $accommodationRepo = new RoutineAccommodationRepository($gateway);
+        $resultRepo = new RoutineResultRepository($gateway);
+        $studentDirectory = new HybridStudentDirectoryClient($config, $httpTransport, $gateway);
+
+        $classService = new ClassService($classRepo, $mapper, $normalizer);
+        $accommodationService = new StudentExamAccommodationService(
+            repository: $accommodationRepo,
+            examRepository: $examRepo,
+            classRepository: $classRepo,
+            studentDirectory: $studentDirectory,
+            crypto: $crypto,
+            mapper: $mapper,
+            normalizer: $normalizer,
+            policy: $windowPolicy,
+        );
+        $examService = new ExamService(
+            repository: $examRepo,
+            mapper: $mapper,
+            normalizer: $normalizer,
+            validator: new ExamPayloadValidator(),
+            accommodationService: $accommodationService,
+        );
+        $resultService = new ResultService(
+            crypto: $crypto,
+            mapper: $mapper,
+            normalizer: $normalizer,
+            accommodationService: $accommodationService,
+            repository: $resultRepo,
+            windowPolicy: $windowPolicy,
+            events: $events,
+        );
+
+        $router = new Router();
+        AssessmentRoutes::register(
+            $router,
+            new HealthController(),
+            new ClassesController($classService),
+            new ExamsController($examService),
+            new ResultsController($resultService),
+        );
+
+        $tokenVerifier = new HybridTokenSessionVerifier(
+            $config,
+            new JwtService($config->jwtSecret),
+            $httpTransport,
+            $gateway,
+            $decoder,
+        );
+        $telemetry = new FailOpenHttpTelemetryPublisher($config, $httpTransport);
+
+        return [
+            'router' => $router,
+            'tokenVerifier' => $tokenVerifier,
+            'telemetry' => $telemetry,
+            'resultService' => $resultService,
+            'examService' => $examService,
+            'classService' => $classService,
+            'events' => $events,
+        ];
+    }
+}

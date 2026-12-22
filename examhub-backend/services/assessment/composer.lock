@@ -1,0 +1,74 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "52508d4228b1de91b8726b517025153f",
+    "packages": [
+        {
+            "name": "examhub/contracts",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/contracts",
+                "reference": "ddcbd1cfb7ebe83b17c62fe35f311e11e19e63ed"
+            },
+            "require": {
+                "examhub/shared-kernel": "^1.0",
+                "php": "^8.5.12"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ExamHub\\Contracts\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Explicit inter-service contracts, route catalog, and client adapters for ExamHub microservices",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        },
+        {
+            "name": "examhub/shared-kernel",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/shared-kernel",
+                "reference": "a672c1ab8cf02afed3525151862ed22353d23ff6"
+            },
+            "require": {
+                "php": "^8.5.12"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ExamHub\\SharedKernel\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Technical primitives shared across ExamHub PHP microservices",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "php": "^8.5.12"
+    },
+    "platform-dev": {},
+    "plugin-api-version": "2.11.0"
+}
