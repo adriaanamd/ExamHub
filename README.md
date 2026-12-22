@@ -1,14 +1,25 @@
 # ExamHub
 
-ExamHub is a containerized online examination system with:
+ExamHub is a containerized online examination platform refactored into a **domain-driven, coarse-grained four-microservice backend** behind an Nginx API gateway, paired with a React/TypeScript frontend and preserved MySQL/MariaDB database architecture.
 
-- frontend in `frontend/`
-- vanilla PHP backend API in `api/` + `backend/`
-- MySQL/MariaDB schema and routines in `backend/database/`
+## Repository Layout
+
+- `examhub-frontend/` — React + TanStack Router + Vite + TypeScript SPA (Feature-Sliced Design)
+- `examhub-backend/`
+  - `gateway/` — Nginx API gateway (`nginx.conf`, `Dockerfile`, and local PHP multi-service router `local-router.php`)
+  - `services/identity/` — Identity & Access Management (auth, JWT/sessions, profiles, user CRUD, reseed)
+  - `services/assessment/` — Assessment Management (classes, enrollments, exams, accommodations, attempts, grading)
+  - `services/analytics/` — Analytics & Reporting (reports, question analytics, admin overviews, scoped data, docs verify)
+  - `services/integrity/` — Integrity & Audit (violations, violation cases, fail-open request/audit logs, retention)
+  - `packages/shared-kernel/` — Shared technical primitives (`Config`, `Database`, `Security`, `Http`, `Events`, `Runtime`)
+  - `packages/contracts/` — Canonical route catalog (`GatewayRouteCatalog`) and inter-service client adapters
+  - `database/` — Preserved MySQL/MariaDB schemas, migrations (`app_001..008`, `logs_001..005`), and stored routines
+  - `scripts/` — Database bootstrap, log retention, seed, and encryption repair CLI scripts
+  - `infrastructure/` — Environment templates, IBM Cloud blueprint, and XAMPP local stack launcher
+  - `tests/` — Architecture boundary, gateway parity, security, resilience, MariaDB compatibility, and live E2E suites
+- `docs/` — ADRs (`docs/adr/`), bounded context map, database ownership matrix, routing matrix, runbooks, and benchmarks
 
 ## Local Docker
-
-Run the full stack locally with Docker:
 
 ```bash
 docker compose up --build -d
@@ -17,66 +28,22 @@ docker compose up --build -d
 Local URLs:
 
 - Frontend: `http://localhost:8080`
-- Backend health: `http://localhost:8081/api/health`
+- API Gateway health: `http://localhost:8081/api/health`
 
-The local MySQL container now initializes from:
+## Local XAMPP & Verification
 
-- `backend/database/app_001_schema_routines.sql`
-- `backend/database/app_002_schema_split_encrypted_storage.sql`
-- `backend/database/app_003_migrate_add_question_analytics.sql`
-- `backend/database/app_004_migrate_add_student_exam_accommodations.sql`
-- `backend/database/app_005_migrate_enable_submission_attempts.sql`
-- `backend/database/app_006_migrate_fix_class_student_json_aggregation.sql`
-- `backend/database/app_007_migrate_optimize_read_paths.sql`
-- `backend/database/logs_001_logging_routines.sql`
-- `backend/database/logs_002_migrate_add_exam_violations.sql`
-- `backend/database/logs_003_migrate_add_violation_cases.sql`
-- `backend/database/logs_004_migrate_fix_violation_case_procedures.sql`
-- `backend/database/logs_005_admin_log_read_models.sql`
+See [docs/architecture/local-development-and-testing.md](docs/architecture/local-development-and-testing.md) for XAMPP setup and running the full test suite:
 
-Useful commands:
-
-```bash
-# watch logs
-docker compose logs -f
-
-# stop containers
-docker compose down
-
-# stop + remove DB volume (full reset)
-docker compose down -v
+```powershell
+C:\xampp\php\php.exe examhub-backend/tests/run_all.php --with-db
+npm --prefix examhub-frontend run test:architecture
 ```
 
-## Hosted Deployment
+## Documentation
 
-The recommended hosted split for this repo is:
-
-- Frontend: Vercel
-- Backend API: Render
-- Backend scheduled maintenance: Render cron job
-- Database: Aiven for MySQL
-
-Deployment assets included in the repo:
-
-- [render.yaml](render.yaml)
-- [frontend/vercel.json](frontend/vercel.json)
-- [backend/scripts/bootstrap_database.php](backend/scripts/bootstrap_database.php)
-- [backend/scripts/purge_log_retention.php](backend/scripts/purge_log_retention.php)
-
-Use the backend bootstrap command after configuring Render with Aiven MySQL environment variables:
-
-```bash
-cd backend
-composer bootstrap-database
-```
-
-That command applies the repo SQL in the correct order, retargets the hardcoded local database names to your deployed database names, and repairs legacy encrypted records.
-It now also auto-discovers and applies ordered `backend/database/app_*.sql` and `backend/database/logs_*.sql` files, so new DB work can ship as additive migrations without editing the base schema.
-
-Full hosted setup notes live in [docs/deployment/vercel-render-aiven.md](docs/deployment/vercel-render-aiven.md).
-
-## Docs
-
-- Backend/security guide: [backend/README.md](backend/README.md)
-- API documentation: [docs/api/backend-api-documentation.md](docs/api/backend-api-documentation.md)
-- Deployment guide: [docs/deployment/vercel-render-aiven.md](docs/deployment/vercel-render-aiven.md)
+- Architecture Decision Records: [docs/adr/001-four-service-decomposition.md](docs/adr/001-four-service-decomposition.md)
+- Bounded Context & Dependencies: [docs/architecture/bounded-context-map.md](docs/architecture/bounded-context-map.md)
+- Database Ownership Matrix: [docs/architecture/database-ownership-matrix.md](docs/architecture/database-ownership-matrix.md)
+- API Routing Matrix: [docs/architecture/api-routing-matrix.md](docs/architecture/api-routing-matrix.md)
+- Performance Comparison: [docs/architecture/performance-comparison.md](docs/architecture/performance-comparison.md)
+- Backend & Security Guide: [examhub-backend/README.md](examhub-backend/README.md)
