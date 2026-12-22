@@ -33,7 +33,7 @@ export function DashboardLayout({ navItems, roleLabel, currentUser, onLogout }: 
   };
 
   const initials = currentUser?.name
-    .split(' ')
+    ?.split(' ')
     .map(n => n[0])
     .join('')
     .toUpperCase()
