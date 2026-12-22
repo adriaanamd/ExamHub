@@ -1,23 +1,16 @@
 {
     "name": "examsys/backend",
-    "description": "Exam system PHP backend API",
+    "description": "ExamHub PHP microservices workspace (4 domain-driven services + gateway + shared database)",
     "type": "project",
     "license": "proprietary",
     "require": {
         "php": "^8.5.12"
     },
-    "autoload": {
-        "psr-4": {
-            "App\\": "src/"
-        }
-    },
     "scripts": {
         "test": "php tests/run_all.php",
+        "test:all": "php tests/run_all.php --with-db",
+        "test:architecture": "php tests/architecture/MicroserviceDddBoundaryTest.php",
         "bootstrap-database": "php scripts/bootstrap_database.php",
-        "smoke-test": "php tests/SecuritySmokeTest.php",
-        "exam-validation-test": "php tests/ExamValidationTest.php",
-        "encryption-storage-test": "php tests/EncryptionStorageCompatibilityTest.php",
-        "transport-encryption-test": "php tests/TransportPayloadEnvelopeTest.php",
         "generate-fake-users-csv": "php scripts/generate_fake_users_csv.php",
         "import-fake-users-csv": "php scripts/import_fake_users_csv.php",
         "seed-fake-users": [
