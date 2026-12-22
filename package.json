@@ -2,10 +2,10 @@
   "name": "examhub-workspace",
   "private": true,
   "scripts": {
-    "dev": "npm --prefix frontend run dev",
-    "build": "npm --prefix frontend run build",
-    "test:e2e": "npm --prefix frontend run test:e2e",
-    "test:e2e:headed": "npm --prefix frontend run test:e2e:headed",
-    "test:e2e:report": "npm --prefix frontend run test:e2e:report"
+    "dev": "npm --prefix examhub-frontend run dev",
+    "build": "npm --prefix examhub-frontend run build",
+    "test:e2e": "npm --prefix examhub-frontend run test:e2e",
+    "test:e2e:headed": "npm --prefix examhub-frontend run test:e2e:headed",
+    "test:e2e:report": "npm --prefix examhub-frontend run test:e2e:report"
   }
 }

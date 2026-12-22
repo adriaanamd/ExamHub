@@ -1,8 +1,11 @@
 .git
 .gitignore
-frontend/node_modules
-frontend/dist
-backend/.env
-backend/vendor/
+examhub-frontend/node_modules
+examhub-frontend/dist
+examhub-backend/.env
+examhub-backend/vendor/
+examhub-backend/packages/*/vendor/
+examhub-backend/services/*/.env
+examhub-backend/services/*/vendor/
 **/.DS_Store
 **/Thumbs.db
