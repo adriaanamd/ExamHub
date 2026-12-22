@@ -13,11 +13,11 @@ use App\Shared\Http\Response;
 use App\Shared\Support\ApiException;
 use App\Shared\Support\Helpers;
 
-require_once __DIR__ . '/../backend/src/Shared/Runtime/RuntimePolicy.php';
+require_once __DIR__ . '/../examhub-backend/src/Shared/Runtime/RuntimePolicy.php';
 \App\Shared\Runtime\RuntimePolicy::assertSupported(PHP_VERSION);
-require_once __DIR__ . '/../backend/bootstrap/autoload.php';
+require_once __DIR__ . '/../examhub-backend/bootstrap/autoload.php';
 
-$env = new Env(__DIR__ . '/../backend/.env');
+$env = new Env(__DIR__ . '/../examhub-backend/.env');
 $config = AppConfig::fromEnv($env);
 $corsAllowed = CorsPolicy::apply($config);
 

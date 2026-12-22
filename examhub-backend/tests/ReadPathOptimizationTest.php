@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $projectRoot = dirname(__DIR__, 2);
-$migrationPath = $projectRoot . '/backend/database/app_007_migrate_optimize_read_paths.sql';
-$dataServicePath = $projectRoot . '/backend/src/Modules/Data/Application/DataService.php';
+$migrationPath = $projectRoot . '/examhub-backend/database/app_007_migrate_optimize_read_paths.sql';
+$dataServicePath = $projectRoot . '/examhub-backend/src/Modules/Data/Application/DataService.php';
 $composePath = $projectRoot . '/docker-compose.yml';
 
 $migration = file_get_contents($migrationPath);
@@ -15,7 +15,7 @@ if (!is_string($migration) || !is_string($dataService) || !is_string($compose)) 
     throw new RuntimeException('Read-path optimization files should be readable.');
 }
 
-require_once $projectRoot . '/backend/bootstrap/autoload.php';
+require_once $projectRoot . '/examhub-backend/bootstrap/autoload.php';
 $statements = App\Shared\Database\SqlScriptRunner::splitStatements($migration);
 $procedureStatements = array_filter(
     $statements,
@@ -66,7 +66,7 @@ if (str_contains($dataService, "callMulti('sp_data_all'")) {
     throw new RuntimeException('DataService must not load the unscoped data routine.');
 }
 
-$reportServicePath = $projectRoot . '/backend/src/Modules/Reports/Application/ReportService.php';
+$reportServicePath = $projectRoot . '/examhub-backend/src/Modules/Reports/Application/ReportService.php';
 $reportService = file_get_contents($reportServicePath);
 if (!is_string($reportService) || !str_contains($reportService, "sp_submission_question_metrics_get_for_user")) {
     throw new RuntimeException('ReportService must call the scoped telemetry routine.');

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $projectRoot = dirname(__DIR__, 2);
-$frontendRoot = $projectRoot . '/frontend';
+$frontendRoot = $projectRoot . '/examhub-frontend';
 
 $forbiddenFrontendReferences = [
     'VITE_TRANSPORT_ENCRYPTION_KEY',
