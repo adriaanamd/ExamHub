@@ -1,0 +1,126 @@
+name: CD Publish & Deploy
+
+on:
+  push:
+    branches: [master, main]
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  publish-images:
+    name: Build & Push ${{ matrix.component }} Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: identity
+            dockerfile: examhub-backend/services/identity/Dockerfile
+            build_args: ""
+          - component: assessment
+            dockerfile: examhub-backend/services/assessment/Dockerfile
+            build_args: ""
+          - component: analytics
+            dockerfile: examhub-backend/services/analytics/Dockerfile
+            build_args: ""
+          - component: integrity
+            dockerfile: examhub-backend/services/integrity/Dockerfile
+            build_args: ""
+          - component: gateway
+            dockerfile: examhub-backend/gateway/Dockerfile
+            build_args: ""
+          - component: frontend
+            dockerfile: docker/frontend/Dockerfile
+            build_args: "VITE_PHP_BASE_URL=/api"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute lowercase image name
+        id: image
+        run: echo "name=$(echo "${{ env.REGISTRY }}/${{ github.repository_owner }}/examhub-${{ matrix.component }}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-
+
+      - name: Build and push container image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: ${{ matrix.build_args }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+  deploy-targets:
+    name: Trigger Render & Vercel Deployments
+    needs: publish-images
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Trigger Render service deploy hooks (if configured)
+        env:
+          HOOK_GATEWAY: ${{ secrets.RENDER_DEPLOY_HOOK_GATEWAY }}
+          HOOK_IDENTITY: ${{ secrets.RENDER_DEPLOY_HOOK_IDENTITY }}
+          HOOK_ASSESSMENT: ${{ secrets.RENDER_DEPLOY_HOOK_ASSESSMENT }}
+          HOOK_ANALYTICS: ${{ secrets.RENDER_DEPLOY_HOOK_ANALYTICS }}
+          HOOK_INTEGRITY: ${{ secrets.RENDER_DEPLOY_HOOK_INTEGRITY }}
+        run: |
+          triggered=0
+          for hook_var in HOOK_GATEWAY HOOK_IDENTITY HOOK_ASSESSMENT HOOK_ANALYTICS HOOK_INTEGRITY; do
+            hook_url="${!hook_var}"
+            if [ -n "$hook_url" ]; then
+              curl -fsS -X POST "$hook_url" >/dev/null
+              echo "Triggered $hook_var"
+              triggered=$((triggered + 1))
+            fi
+          done
+          if [ "$triggered" -eq 0 ]; then
+            echo "No Render deploy hooks configured; skipping Render trigger."
+          fi
+
+      - name: Deploy frontend to Vercel (if configured)
+        if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN" --cwd examhub-frontend
+          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN" --cwd examhub-frontend
+          npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN" --cwd examhub-frontend
