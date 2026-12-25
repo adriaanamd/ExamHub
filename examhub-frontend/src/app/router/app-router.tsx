@@ -22,6 +22,7 @@ const TeacherClasses = lazy(() => import('@/app/providers/route-pages/teacher/Te
 const TeacherGrade = lazy(() => import('@/app/providers/route-pages/teacher/TeacherGrade').then(m => ({ default: m.TeacherGrade })));
 const TeacherProfile = lazy(() => import('@/app/providers/route-pages/teacher/TeacherProfile').then(m => ({ default: m.TeacherProfile })));
 const TeacherAnalytics = lazy(() => import('@/pages/teacher/TeacherAnalytics').then(m => ({ default: m.TeacherAnalytics })));
+const TeacherAdaptive = lazy(() => import('@/pages/teacher/TeacherAdaptive').then(m => ({ default: m.TeacherAdaptive })));
 const TeacherViolationCases = lazy(() => import('@/app/providers/route-pages/teacher/TeacherViolationCases').then(m => ({ default: m.TeacherViolationCases })));
 const TeacherTools = lazy(() => import('@/app/providers/route-pages/teacher/TeacherToolsPage').then(m => ({ default: m.TeacherToolsPage })));
 
@@ -70,6 +71,7 @@ export function createAppRouter() {
         { path: 'classes', Component: TeacherClasses },
         { path: 'grade', Component: TeacherGrade },
         { path: 'analytics', Component: TeacherAnalytics },
+        { path: 'adaptive', Component: TeacherAdaptive },
         { path: 'tools', Component: TeacherTools },
         { path: 'violation-cases', Component: TeacherViolationCases },
         { path: 'profile', Component: TeacherProfile },
