@@ -21,7 +21,7 @@ final class RoutineAdaptiveSessionRepository implements AdaptiveSessionRepositor
             return null;
         }
         $configuration = $this->decodeObject($row['configuration_json'] ?? null);
-        $questions = $this->decodeList($row['questions_json'] ?? null);
+        $questions = $this->decodeList($row['item_bank_snapshot_json'] ?? $row['questions_json'] ?? null);
         $calibratedItems = [];
         foreach ($sets[2] ?? [] as $calibration) {
             $itemId = (string) ($calibration['item_id'] ?? '');

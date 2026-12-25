@@ -60,6 +60,7 @@ services:
       - ./examhub-backend/database/app_020_adaptive_session_deadline.sql:/docker-entrypoint-initdb.d/27-app_020_adaptive_session_deadline.sql:ro
       - ./examhub-backend/database/app_021_adaptive_exam_student_catalog.sql:/docker-entrypoint-initdb.d/28-app_021_adaptive_exam_student_catalog.sql:ro
       - ./examhub-backend/database/app_022_adaptive_exam_owner_results.sql:/docker-entrypoint-initdb.d/29-app_022_adaptive_exam_owner_results.sql:ro
+      - ./examhub-backend/database/app_023_adaptive_item_bank_snapshots.sql:/docker-entrypoint-initdb.d/30-app_023_adaptive_item_bank_snapshots.sql:ro
     networks:
       - examhub_internal
     healthcheck:

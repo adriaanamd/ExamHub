@@ -13,6 +13,7 @@ use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup
 use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsSnapshotLookup;
 use ExamHub\Assessment\Bootstrap\AssessmentApplicationFactory;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionRepository;
+use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionStartRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveFinalizationRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineItemExposureRepository;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveFinalizationService;
@@ -60,6 +61,12 @@ try {
         }
         $appRunner->runScript(SqlScriptRunner::retargetDatabase($sql, 'examhub', $appDb));
     }
+    $snapshotMigrationPath = $backendRoot . '/database/app_023_adaptive_item_bank_snapshots.sql';
+    $snapshotMigration = file_get_contents($snapshotMigrationPath);
+    if (!is_string($snapshotMigration)) {
+        throw new RuntimeException("Cannot read {$snapshotMigrationPath}");
+    }
+    $appRunner->runScript(SqlScriptRunner::retargetDatabase($snapshotMigration, 'examhub', $appDb));
 
     $logRunner = new SqlScriptRunner($logPdo);
     $logFiles = glob($backendRoot . '/database/logs_*.sql') ?: [];
@@ -236,15 +243,80 @@ try {
         $failures[] = 'Owner-scoped psychometric construct and calibration feasibility endpoints failed.';
     }
 
-    // Adaptive session read model and response transaction must run on the same MariaDB schema.
     $constructId = '10000000-0000-4000-8000-000000000001';
     $calibrationId = '10000000-0000-4000-8000-000000000002';
-    $adaptiveSessionId = '10000000-0000-4000-8000-000000000003';
-    $itemRevision = str_repeat('d', 64);
     $appPdo->prepare('INSERT INTO psychometric_constructs (id, owner_user_id, construct_key, display_name, subject, status) VALUES (?, ?, ?, ?, ?, ?)')
         ->execute([$constructId, $teacherUser['id'], 'compat-construct', 'Compatibility construct', 'Geo', 'active']);
     $appPdo->prepare('INSERT INTO psychometric_calibration_runs (id, construct_id, requested_by, model, status, dataset_sha256, configuration_json, sample_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$calibrationId, $constructId, $teacherUser['id'], 'rasch', 'converged', str_repeat('e', 64), json_encode(['priorMean' => 0, 'priorStandardDeviation' => 1]), 20]);
+
+    // A published adaptive session keeps its published item content after the live exam is edited.
+    $snapshotQuestion = [
+        'id' => 'q-snapshot', 'text' => 'Pinned original question?', 'type' => 'mcq', 'topic' => 'Geo',
+        'marks' => 10, 'options' => ['Original answer', 'Distractor'], 'correctAnswer' => 'Original answer',
+    ];
+    $snapshotExamResp = $assessment['router']->dispatch(
+        new Request('POST', '/exams', [], [
+            'title' => 'Snapshot CAT Exam', 'description' => 'Published item bank snapshot test',
+            'classId' => $classId, 'duration' => 60, 'totalMarks' => 10, 'passingMarks' => 5,
+            'startDate' => gmdate('Y-m-d H:i:s', time() - 300),
+            'endDate' => gmdate('Y-m-d H:i:s', time() + 3600), 'status' => 'published',
+            'questions' => [$snapshotQuestion],
+        ]),
+        static fn (): array => $teacherUser,
+    );
+    $snapshotExamId = (string) ($snapshotExamResp['data']['id'] ?? '');
+    $storedSnapshotQuestions = json_decode((string) $appPdo->query(
+        "SELECT questions_json FROM exams WHERE id = " . $appPdo->quote($snapshotExamId),
+    )->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+    $storedSnapshotQuestion = $storedSnapshotQuestions[0] ?? [];
+    $snapshotRevision = hash('sha256', json_encode($storedSnapshotQuestion, JSON_THROW_ON_ERROR));
+    $appPdo->prepare('INSERT INTO psychometric_item_calibrations (calibration_run_id, item_id, item_revision_sha256, difficulty_b, discrimination_a, valid_response_count, eligibility) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$calibrationId, 'q-snapshot', $snapshotRevision, 0.0, 1.0, 20, 'eligible']);
+    $appPdo->prepare('INSERT INTO adaptive_exam_configurations (exam_id, construct_id, calibration_run_id, status, configuration_json) VALUES (?, ?, ?, ?, ?)')
+        ->execute([$snapshotExamId, $constructId, $calibrationId, 'draft', json_encode([
+            'durationSeconds' => 1800, 'abilityEstimator' => 'eap', 'priorMean' => 0, 'priorStandardDeviation' => 1,
+            'minimumLength' => 1, 'maximumLength' => 2, 'maximumExposure' => 10,
+        ], JSON_THROW_ON_ERROR)]);
+    $publishedSnapshotConfig = $appGateway->call('sp_adaptive_exam_config_publish_for_teacher', [
+        $snapshotExamId, 'teacher', (string) $teacherUser['id'], str_repeat('c', 64), json_encode(['feasible' => true], JSON_THROW_ON_ERROR),
+    ])[0] ?? [];
+    $snapshotSessionId = '10000000-0000-4000-8000-000000000005';
+    $snapshotStart = (new RoutineAdaptiveSessionStartRepository($appGateway))->start(
+        $snapshotSessionId,
+        $snapshotExamId,
+        (string) $studentUser['id'],
+    );
+    $changedQuestion = $storedSnapshotQuestion;
+    $changedQuestion['text'] = 'Changed live question after publication?';
+    $changedQuestion['options'] = ['Changed answer', 'Distractor'];
+    $changedQuestion['correctAnswer'] = 'Changed answer';
+    $appPdo->prepare('UPDATE exams SET questions_json = ? WHERE id = ?')->execute([
+        json_encode([$changedQuestion], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        $snapshotExamId,
+    ]);
+    $snapshotRepository = new RoutineAdaptiveSessionRepository($appGateway);
+    $snapshotSession = $snapshotRepository->findForStudent($snapshotSessionId, (string) $studentUser['id']);
+    $snapshotClaim = $snapshotRepository->claimNextItem(
+        $snapshotSessionId,
+        (string) $studentUser['id'],
+        (int) ($snapshotSession['version'] ?? -1),
+        'q-snapshot',
+        $snapshotRevision,
+        'snapshot-test',
+        10,
+    );
+    $snapshotSession = $snapshotRepository->findForStudent($snapshotSessionId, (string) $studentUser['id']);
+    if (($snapshotExamResp['status'] ?? 0) !== 201 || ($publishedSnapshotConfig['status'] ?? '') !== 'published'
+        || ($snapshotStart['state'] ?? '') !== 'active' || ($snapshotClaim['status'] ?? '') !== 'claimed'
+        || ($snapshotSession['activeItem']['text'] ?? '') !== 'Pinned original question?'
+        || ($snapshotSession['activeItem']['answerKey'] ?? '') !== 'Original answer') {
+        $failures[] = 'Adaptive session did not preserve the published item-bank content after a live question edit.';
+    }
+
+    // Adaptive session read model and response transaction must run on the same MariaDB schema.
+    $adaptiveSessionId = '10000000-0000-4000-8000-000000000003';
+    $itemRevision = str_repeat('d', 64);
     $appPdo->prepare('INSERT INTO psychometric_item_calibrations (calibration_run_id, item_id, item_revision_sha256, difficulty_b, discrimination_a, valid_response_count, eligibility) VALUES (?, ?, ?, ?, ?, ?, ?)')
         ->execute([$calibrationId, 'q-1', $itemRevision, 0.0, 1.0, 20, 'eligible']);
     $appPdo->prepare('INSERT INTO adaptive_exam_sessions (id, exam_id, student_id, construct_id, calibration_run_id, item_bank_revision_sha256, configuration_json, state, ability_estimator, current_ability, posterior_variance, administered_count, active_item_id, item_sequence_json, content_state_json, exposure_decisions_json, deadline_ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')

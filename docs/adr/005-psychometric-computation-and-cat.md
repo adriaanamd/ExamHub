@@ -13,7 +13,7 @@ IRT calibration needs Python numerical libraries and can run for longer than an 
 
 Calibration is an Analytics-owned asynchronous workflow. The existing jobs image gains a bounded Python command-line worker with pinned Python, NumPy and SciPy versions. It is invoked as a one-shot internal job; it has no public port, student route, or direct production database credentials. Analytics persists the requested job and a minimized response dataset using its existing database ownership, then invokes the worker with versioned JSON input. The worker emits versioned JSON output and diagnostics. Analytics validates the output, records provenance and uncertainty, and alone may activate or roll back a calibration. The payload includes construct and item revision IDs, dataset content hash, model and bounds, prior/quadrature configuration, iteration limits, random seed, solver build, and data-state policy. Worker dimensions, runtime, memory and iteration counts have hard limits. A timeout, invalid result, or nonconvergence leaves the prior active calibration unchanged.
 
-Assessment owns CAT configuration, session transitions, item eligibility, exposure reservations, scoring and finalization. PHP domain code performs probability, Fisher information and EAP updates on immutable validated calibration snapshots. Shared numerical fixtures define accepted tolerances between worker calibration outputs and online computation. No request to the worker is needed while a student is taking an exam. Assessment obtains approved snapshots through an authenticated internal contract and stores the full version identifiers and parameter values for each session. Online administration remains available if the worker or Analytics job system is down.
+Assessment owns CAT configuration, session transitions, item eligibility, exposure reservations, scoring and finalization. PHP domain code performs probability, Fisher information and EAP updates on immutable validated calibration snapshots. Shared numerical fixtures define accepted tolerances between worker calibration outputs and online computation. No request to the worker is needed while a student is taking an exam. Assessment pins the published question content and calibration version in the exam configuration, then copies that content snapshot and the full calibration parameters into each session. Editing the live exam after publication cannot change an active or recoverable session; republishing creates the snapshot used by future sessions. Online administration remains available if the worker or Analytics job system is down.
 
 Assessment writes session state and a durable audit outbox record in the same transaction. Integrity consumes authenticated, idempotent outbox events and records audit history. The outbox retries delivery; it does not block a submitted answer on an Integrity outage. Existing Identity authentication and service-token contracts remain authoritative. Public routes continue through Nginx and existing route parity checks.
 
@@ -51,7 +51,7 @@ sequenceDiagram
   Jobs-->>Analytics: Parameters, uncertainty and diagnostics
   Analytics->>DB: Validate and activate new version atomically
   Student->>Assessment: Start or resume adaptive exam
-  Assessment->>DB: Pin approved calibration and item revisions
+  Assessment->>DB: Pin published item content, calibration and revisions
   Assessment-->>Student: One sanitized item
   Student->>Assessment: Submit response with idempotency key
   Assessment->>DB: Lock session, score, update EAP and enqueue audit
@@ -65,7 +65,7 @@ sequenceDiagram
 - The jobs image and deployment job definitions need pinned Python runtime and bounded resource settings.
 - PHP online numerical routines and Python calibration require independent cross-language fixtures.
 - Shared database tables need explicit owner and write rules; session state, response idempotency and exposure reservations require transactional constraints and concurrency tests.
-- Calibration and session snapshots increase storage, intentionally preserving reproducibility and historical results.
+- Calibration parameters and published question content are snapshotted for each session. This increases storage while preserving recovery and result reproducibility after item edits or calibration rollback.
 - IBM Code Engine job invocation and local XAMPP/Docker execution must be proven before production activation. Missing deployment support is a release blocker, not a reason to expose an unbounded worker endpoint.
 
 ## Failure and rollback
