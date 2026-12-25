@@ -65,6 +65,9 @@ final class RoutineAdaptiveSessionRepository implements AdaptiveSessionRepositor
             ],
             'history' => $history,
             'calibratedItems' => $calibratedItems,
+            'configuration' => $configuration,
+            'scaleSlope' => (float) ($configuration['scaleSlope'] ?? 1.0),
+            'scaleIntercept' => (float) ($configuration['scaleIntercept'] ?? 0.0),
             'currentAbility' => (float) $row['current_ability'],
             'posteriorVariance' => (float) $row['posterior_variance'],
         ];

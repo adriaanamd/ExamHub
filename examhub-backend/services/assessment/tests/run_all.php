@@ -11,6 +11,8 @@ $tests = [
     __DIR__ . '/ItemExposurePolicyTest.php',
     __DIR__ . '/AdaptiveResponseServiceTest.php',
     __DIR__ . '/AdaptiveStoppingPolicyTest.php',
+    __DIR__ . '/AdaptiveResultScorerTest.php',
+    __DIR__ . '/AdaptiveFinalizationServiceTest.php',
     __DIR__ . '/ExamValidationTest.php',
     __DIR__ . '/ResultAttemptIdempotencyTest.php',
 ];

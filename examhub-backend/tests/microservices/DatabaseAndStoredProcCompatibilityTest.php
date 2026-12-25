@@ -11,7 +11,10 @@ require_once __DIR__ . '/../../services/integrity/bootstrap/autoload.php';
 use ExamHub\Analytics\Bootstrap\AnalyticsApplicationFactory;
 use ExamHub\Assessment\Bootstrap\AssessmentApplicationFactory;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionRepository;
+use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveFinalizationRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineItemExposureRepository;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveFinalizationService;
+use ExamHub\Assessment\Modules\Adaptive\Domain\AdaptiveResultScorer;
 use ExamHub\Identity\Bootstrap\IdentityApplicationFactory;
 use ExamHub\Integrity\Bootstrap\IntegrityApplicationFactory;
 use ExamHub\SharedKernel\Config\Env;
@@ -206,6 +209,25 @@ try {
     $exposureState = $appPdo->query("SELECT administrations, active_reservations FROM adaptive_item_exposure WHERE construct_id = '{$constructId}' AND item_id = 'q-1' AND exposure_window = 'default'")->fetch(PDO::FETCH_ASSOC);
     if ((int) ($exposureState['administrations'] ?? -1) !== 1 || (int) ($exposureState['active_reservations'] ?? -1) !== 0) {
         $failures[] = 'Adaptive response did not atomically finalize its exposure reservation.';
+    }
+    $adaptiveFinalizer = new AdaptiveFinalizationService(
+        $adaptiveRepository,
+        new RoutineAdaptiveFinalizationRepository($appGateway),
+        new AdaptiveResultScorer(),
+    );
+    $finalAdaptiveResult = $adaptiveFinalizer->finalize((string) $studentUser['id'], $adaptiveSessionId, [
+        'stop' => true, 'valid' => true, 'reason' => 'maximum_length', 'precisionMet' => false,
+    ]);
+    if (($finalAdaptiveResult['status'] ?? '') !== 'finalized'
+        || ($finalAdaptiveResult['result']['completionStatus'] ?? '') !== 'completed'
+        || ($finalAdaptiveResult['result']['stoppingReason'] ?? '') !== 'maximum_length'
+        || ($finalAdaptiveResult['result']['precisionMet'] ?? true) !== false) {
+        $failures[] = 'Adaptive finalization did not preserve the bounded stopping reason and precision status.';
+    }
+    if ($adaptiveFinalizer->finalize((string) $studentUser['id'], $adaptiveSessionId, [
+        'stop' => true, 'valid' => true, 'reason' => 'maximum_length', 'precisionMet' => false,
+    ])['status'] !== 'duplicate') {
+        $failures[] = 'Adaptive finalization retry was not idempotent.';
     }
 
     $startResp = $assessment['router']->dispatch(
