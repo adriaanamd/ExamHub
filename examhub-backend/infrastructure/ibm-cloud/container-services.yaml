@@ -68,3 +68,10 @@ spec:
       resources:
         cpu: "0.25"
         memory: "0.5G"
+    - name: examhub-psychometric-calibration
+      dockerfile: docker/jobs/Dockerfile
+      command: ["php", "/var/www/html/scripts/process_psychometric_calibrations.php", "5"]
+      schedule: "* * * * *"
+      resources:
+        cpu: "1"
+        memory: "1G"

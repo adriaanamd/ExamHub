@@ -153,8 +153,13 @@ if [ -n "${DB_SSL_CA_LOCAL_PATH:-}" ]; then
 fi
 
 upsert_job() {
-  local name="$1" script="$2" img; img="$(resolve_image jobs)"
-  local args=(--image "$img" --cpu 0.25 --memory 0.5G --command php --argument "$script" --env-from-configmap examhub-runtime-config --env-from-secret examhub-runtime-secrets "${REGISTRY_ARGS[@]}" "${MOUNT_CA_ARGS[@]}")
+  local name="$1" script="$2" max_jobs="${3:-}" img; img="$(resolve_image jobs)"
+  local cpu="0.25" memory="0.5G"
+  if [ -n "$max_jobs" ]; then
+    cpu="1" memory="1G"
+  fi
+  local args=(--image "$img" --cpu "$cpu" --memory "$memory" --command php --argument "$script" --env-from-configmap examhub-runtime-config --env-from-secret examhub-runtime-secrets "${REGISTRY_ARGS[@]}" "${MOUNT_CA_ARGS[@]}")
+  if [ -n "$max_jobs" ]; then args+=(--argument "$max_jobs" --maxexecutiontime 4200); fi
   if ibmcloud ce job get --name "$name" >/dev/null 2>&1; then
     ibmcloud ce job update --name "$name" "${args[@]}"
   else
@@ -165,11 +170,18 @@ upsert_job() {
 upsert_job "examhub-db-bootstrap" "/var/www/html/scripts/bootstrap_database.php"
 upsert_job "examhub-db-seed" "/var/www/html/scripts/seed_core_accounts.php"
 upsert_job "examhub-log-retention" "/var/www/html/scripts/purge_log_retention.php"
+upsert_job "examhub-psychometric-calibration" "/var/www/html/scripts/process_psychometric_calibrations.php" "5"
 
 if ibmcloud ce sub cron get --name examhub-log-retention-daily >/dev/null 2>&1; then
   ibmcloud ce sub cron update --name examhub-log-retention-daily --destination examhub-log-retention --destination-type job --schedule "0 0 * * *" --time-zone UTC
 else
   ibmcloud ce sub cron create --name examhub-log-retention-daily --destination examhub-log-retention --destination-type job --schedule "0 0 * * *" --time-zone UTC
+fi
+
+if ibmcloud ce sub cron get --name examhub-psychometric-calibration-every-minute >/dev/null 2>&1; then
+  ibmcloud ce sub cron update --name examhub-psychometric-calibration-every-minute --destination examhub-psychometric-calibration --destination-type job --schedule "* * * * *" --time-zone UTC
+else
+  ibmcloud ce sub cron create --name examhub-psychometric-calibration-every-minute --destination examhub-psychometric-calibration --destination-type job --schedule "* * * * *" --time-zone UTC
 fi
 
 [ "$BOOTSTRAP_DB" = "true" ] && ibmcloud ce jobrun submit --job examhub-db-bootstrap --wait

@@ -21,50 +21,56 @@ DELIMITER $$
 CREATE PROCEDURE sp_psychometric_calibration_claim()
 BEGIN
   DECLARE v_id CHAR(36) DEFAULT NULL;
+  DECLARE v_lock INT DEFAULT 0;
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_id = NULL;
 
-  START TRANSACTION;
-  UPDATE psychometric_calibration_runs r
-  JOIN psychometric_calibration_worker_attempts a ON a.calibration_run_id = r.id
-  SET r.status = 'failed', r.failure_code = 'worker_attempts_exhausted',
-      r.completed_ts = UTC_TIMESTAMP()
-  WHERE a.attempt_count >= 3 AND (
-    r.status = 'queued' OR (r.status = 'running'
-      AND a.lease_started_ts < UTC_TIMESTAMP() - INTERVAL 60 MINUTE)
-  );
-  DELETE p FROM psychometric_calibration_payloads p
-  JOIN psychometric_calibration_runs r ON r.id = p.calibration_run_id
-  WHERE r.status = 'failed' AND r.failure_code = 'worker_attempts_exhausted';
+  SELECT GET_LOCK('examhub_psychometric_calibration_worker', 0) INTO v_lock;
+  IF v_lock = 1 THEN
+    START TRANSACTION;
+    UPDATE psychometric_calibration_runs r
+    JOIN psychometric_calibration_worker_attempts a ON a.calibration_run_id = r.id
+    SET r.status = 'failed', r.failure_code = 'worker_attempts_exhausted',
+        r.completed_ts = UTC_TIMESTAMP()
+    WHERE a.attempt_count >= 3 AND (
+      r.status = 'queued' OR (r.status = 'running'
+        AND a.lease_started_ts < UTC_TIMESTAMP() - INTERVAL 60 MINUTE)
+    );
+    DELETE p FROM psychometric_calibration_payloads p
+    JOIN psychometric_calibration_runs r ON r.id = p.calibration_run_id
+    WHERE r.status = 'failed' AND r.failure_code = 'worker_attempts_exhausted';
 
-  SELECT r.id INTO v_id
-  FROM psychometric_calibration_runs r
-  LEFT JOIN psychometric_calibration_worker_attempts a ON a.calibration_run_id = r.id
-  WHERE (r.status = 'queued' OR (
-      r.status = 'running' AND a.lease_started_ts < UTC_TIMESTAMP() - INTERVAL 60 MINUTE
-    )) AND COALESCE(a.attempt_count, 0) < 3
-  ORDER BY r.created_ts, r.id
-  LIMIT 1
-  FOR UPDATE SKIP LOCKED;
-
-  IF v_id IS NOT NULL THEN
-    INSERT INTO psychometric_calibration_worker_attempts (
-      calibration_run_id, attempt_count, lease_started_ts
-    ) VALUES (v_id, 1, UTC_TIMESTAMP())
-    ON DUPLICATE KEY UPDATE attempt_count = attempt_count + 1,
-      lease_started_ts = UTC_TIMESTAMP();
-    UPDATE psychometric_calibration_runs
-    SET status = 'running', started_ts = UTC_TIMESTAMP(), failure_code = NULL, failure_detail = NULL
-    WHERE id = v_id;
-  END IF;
-  COMMIT;
-
-  IF v_id IS NOT NULL THEN
-    SELECT r.id, r.model, r.dataset_sha256 AS datasetSha256,
-      r.configuration_json AS configuration, r.sample_size AS sampleSize,
-      p.payload_ciphertext AS payloadCiphertext, p.payload_iv AS payloadIv, p.payload_tag AS payloadTag
+    SELECT r.id INTO v_id
     FROM psychometric_calibration_runs r
-    LEFT JOIN psychometric_calibration_payloads p ON p.calibration_run_id = r.id
-    WHERE r.id = v_id;
+    LEFT JOIN psychometric_calibration_worker_attempts a ON a.calibration_run_id = r.id
+    WHERE (r.status = 'queued' OR (
+        r.status = 'running' AND a.lease_started_ts < UTC_TIMESTAMP() - INTERVAL 60 MINUTE
+      )) AND COALESCE(a.attempt_count, 0) < 3
+    ORDER BY r.created_ts, r.id
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED;
+
+    IF v_id IS NOT NULL THEN
+      INSERT INTO psychometric_calibration_worker_attempts (
+        calibration_run_id, attempt_count, lease_started_ts
+      ) VALUES (v_id, 1, UTC_TIMESTAMP())
+      ON DUPLICATE KEY UPDATE attempt_count = attempt_count + 1,
+        lease_started_ts = UTC_TIMESTAMP();
+      UPDATE psychometric_calibration_runs
+      SET status = 'running', started_ts = UTC_TIMESTAMP(), failure_code = NULL, failure_detail = NULL
+      WHERE id = v_id;
+    END IF;
+    COMMIT;
+
+    IF v_id IS NOT NULL THEN
+      SELECT r.id, r.model, r.dataset_sha256 AS datasetSha256,
+        r.configuration_json AS configuration, r.sample_size AS sampleSize,
+        p.payload_ciphertext AS payloadCiphertext, p.payload_iv AS payloadIv, p.payload_tag AS payloadTag
+      FROM psychometric_calibration_runs r
+      LEFT JOIN psychometric_calibration_payloads p ON p.calibration_run_id = r.id
+      WHERE r.id = v_id;
+    ELSE
+      DO RELEASE_LOCK('examhub_psychometric_calibration_worker');
+    END IF;
   END IF;
 END$$
 
@@ -124,6 +130,7 @@ BEGIN
   IF ROW_COUNT() = 1 THEN
     DELETE FROM psychometric_calibration_payloads WHERE calibration_run_id = p_run_id;
   END IF;
+  DO RELEASE_LOCK('examhub_psychometric_calibration_worker');
 END$$
 
 CREATE PROCEDURE sp_psychometric_calibration_fail(
@@ -137,5 +144,6 @@ BEGIN
   IF ROW_COUNT() = 1 THEN
     DELETE FROM psychometric_calibration_payloads WHERE calibration_run_id = p_run_id;
   END IF;
+  DO RELEASE_LOCK('examhub_psychometric_calibration_worker');
 END$$
 DELIMITER ;

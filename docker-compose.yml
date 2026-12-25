@@ -163,6 +163,27 @@ services:
           cpus: "0.75"
           memory: 512M
 
+  calibration-worker:
+    profiles: ["worker"]
+    build:
+      context: .
+      dockerfile: docker/jobs/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["php", "/var/www/html/scripts/process_psychometric_calibrations.php", "5", "--continuous"]
+    environment:
+      <<: *common-env
+      SERVICE_NAME: psychometric-calibration-worker
+    networks:
+      - examhub_internal
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 1G
+
   integrity:
     build:
       context: .

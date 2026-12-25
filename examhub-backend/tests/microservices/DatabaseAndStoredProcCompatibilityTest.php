@@ -271,7 +271,8 @@ try {
         $failures[] = 'Encrypted psychometric calibration dataset queue failed on MariaDB.';
     }
     $claimedCalibration = $appGateway->call('sp_psychometric_calibration_claim')[0] ?? null;
-    $secondCalibrationClaim = $appGateway->call('sp_psychometric_calibration_claim')[0] ?? null;
+    $contendingGateway = new RoutineGateway(MysqlPdoFactory::create($dbHost, $dbPort, $appDb, $dbUser, $dbPass));
+    $secondCalibrationClaim = $contendingGateway->call('sp_psychometric_calibration_claim')[0] ?? null;
     $appGateway->call('sp_psychometric_calibration_fail', [
         '10000000-0000-4000-8000-000000000099', 'compatibility_test_complete',
     ]);

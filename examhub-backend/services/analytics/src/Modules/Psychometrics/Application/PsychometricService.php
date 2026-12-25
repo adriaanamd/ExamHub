@@ -107,7 +107,7 @@ final class PsychometricService
         }
         $dataset = ['itemIds' => array_column($items, 'itemId'), 'revisionByItem' => $revisionByItem, 'responses' => $responseRows];
         $datasetJson = json_encode($dataset, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if (strlen($datasetJson) > 15 * 1024 * 1024) {
+        if (strlen($datasetJson) > 11 * 1024 * 1024) {
             throw new ApiException(422, 'Calibration response matrix exceeds the encrypted dataset storage limit.');
         }
         $encryptedDataset = $this->crypto->encrypt($datasetJson);

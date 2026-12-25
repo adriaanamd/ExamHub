@@ -28,21 +28,27 @@ try {
         $process,
     );
 
-    $maxJobs = isset($argv[1]) ? filter_var($argv[1], FILTER_VALIDATE_INT) : 1;
+    $maxArgument = isset($argv[1]) && !str_starts_with((string) $argv[1], '--') ? $argv[1] : '1';
+    $maxJobs = filter_var($maxArgument, FILTER_VALIDATE_INT);
     if (!is_int($maxJobs) || $maxJobs < 1 || $maxJobs > 25) {
         throw new RuntimeException('Maximum calibration jobs must be an integer from 1 through 25.');
     }
-    $processed = 0;
-    for (; $processed < $maxJobs; $processed++) {
-        $result = $processor->processNext();
-        if (!$result['claimed']) {
-            break;
+    $continuous = in_array('--continuous', $argv, true);
+    do {
+        $processed = 0;
+        for (; $processed < $maxJobs; $processed++) {
+            $result = $processor->processNext();
+            if (!$result['claimed']) {
+                break;
+            }
+            fwrite(STDOUT, json_encode($result, JSON_THROW_ON_ERROR) . "\n");
         }
-        fwrite(STDOUT, json_encode($result, JSON_THROW_ON_ERROR) . "\n");
-    }
-    if ($processed === 0) {
-        fwrite(STDOUT, "No calibration jobs were queued.\n");
-    }
+        if ($processed === 0 && !$continuous) {
+            fwrite(STDOUT, "No calibration jobs were queued.\n");
+        } elseif ($processed === 0 && $continuous) {
+            sleep(10);
+        }
+    } while ($continuous);
     exit(0);
 } catch (Throwable $throwable) {
     fwrite(STDERR, 'FAIL: ' . $throwable->getMessage() . "\n");

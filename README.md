@@ -13,8 +13,8 @@ ExamHub is a containerized online examination platform refactored into a **domai
   - `services/integrity/` — Integrity & Audit (`Modules/{Violations,Logging,AdminAudit}`)
   - `packages/shared-kernel/` — Shared technical primitives (`Config`, `Database`, `Security`, `Http`, `Events`, `Runtime`)
   - `packages/contracts/` — Canonical route catalog (`GatewayRouteCatalog`) and inter-service client adapters
-  - `database/` — Preserved MySQL/MariaDB schemas, migrations (`app_001..008`, `logs_001..005`), and stored routines
-  - `scripts/` — Database bootstrap, log retention, seed, and encryption repair CLI scripts
+  - `database/` — Preserved MySQL/MariaDB schemas, migrations (`app_001..025`, `logs_001..007`), and stored routines
+  - `scripts/` — Database bootstrap, log retention, seed, encryption repair, and calibration worker CLI scripts
   - `infrastructure/` — Environment templates, IBM Cloud blueprint, and XAMPP local stack launcher
   - `tests/` — Architecture boundary, gateway parity, security, resilience, MariaDB compatibility, and live E2E suites
 - `docs/` — ADRs (`docs/adr/`), bounded context map, database ownership matrix, routing matrix, runbooks, and benchmarks
@@ -47,6 +47,7 @@ npm --prefix examhub-frontend run test:architecture
 - API Routing Matrix: [docs/architecture/api-routing-matrix.md](docs/architecture/api-routing-matrix.md)
 - Psychometric simulation: [docs/psychometrics/simulation.md](docs/psychometrics/simulation.md)
 - IRT calibration models: [docs/psychometrics/calibration-models.md](docs/psychometrics/calibration-models.md)
+- Calibration worker: [docs/psychometrics/calibration-jobs.md](docs/psychometrics/calibration-jobs.md)
 - CAT benchmark method: [docs/psychometrics/cat-benchmark-method.md](docs/psychometrics/cat-benchmark-method.md)
 - Measured synthetic CAT run: [docs/psychometrics/synthetic-cat-benchmark-2026-12-25.md](docs/psychometrics/synthetic-cat-benchmark-2026-12-25.md)
 - Performance Comparison: [docs/architecture/performance-comparison.md](docs/architecture/performance-comparison.md)
