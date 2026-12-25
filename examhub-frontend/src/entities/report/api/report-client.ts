@@ -77,6 +77,45 @@ export interface QuestionAnalyticsReport {
   weakTopicsByClass: WeakTopicByClassReport[];
 }
 
+export interface ClassicalTestItemReport {
+  itemId: string;
+  questionText: string;
+  questionType: string;
+  topic?: string | null;
+  validN: number;
+  difficulty: number | null;
+  difficultyConfidenceInterval95: { lower: number; upper: number } | null;
+  discrimination: number | null;
+  groupSize: number;
+  correctedPointBiserial: number | null;
+  omittedN: number;
+  omissionRate: number | null;
+  distractors: { option: string; count: number; frequency: number | null }[];
+  warning: string | null;
+}
+
+export interface ClassicalTestReport {
+  examId: string;
+  attemptCount: number;
+  usableAttemptCount: number;
+  excludedInvalidatedAttemptCount: number;
+  test: {
+    attemptN: number;
+    itemN: number;
+    mean: number | null;
+    median: number | null;
+    variance: number | null;
+    standardDeviation: number | null;
+    kr20: number | null;
+    cronbachAlpha: number | null;
+    sem: number | null;
+    missingPolicy: 'exclude_attempt' | 'incorrect';
+    warning: string | null;
+  };
+  items: ClassicalTestItemReport[];
+  warnings: string[];
+}
+
 export const reportApi = {
   getExamPerformance: () =>
     request<ExamPerformanceReport[]>('GET', '/reports/exam-performance', undefined, true),
@@ -86,4 +125,12 @@ export const reportApi = {
 
   getQuestionAnalytics: () =>
     request<QuestionAnalyticsReport>('GET', '/reports/question-analytics', undefined, true),
+
+  getClassicalTestReport: (examId: string, missingPolicy: 'exclude_attempt' | 'incorrect' = 'exclude_attempt') =>
+    request<ClassicalTestReport>(
+      'GET',
+      `/psychometrics/exams/${encodeURIComponent(examId)}/classical?missingPolicy=${missingPolicy}`,
+      undefined,
+      true,
+    ),
 };

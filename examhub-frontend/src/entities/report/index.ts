@@ -1,4 +1,6 @@
 export type {
+  ClassicalTestItemReport,
+  ClassicalTestReport,
   CommonWrongAnswerReport,
   ExamPerformanceReport,
   PassFailReport,
