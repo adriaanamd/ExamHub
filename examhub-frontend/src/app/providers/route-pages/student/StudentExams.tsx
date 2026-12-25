@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Clock, Search, CheckCircle2, AlertCircle, BookOpen, Calendar, UserCog } from 'lucide-react';
 import { useApp } from '@/app/providers/AppProvider';
 import { Badge, getStatusBadge } from '@/shared/ui/status-badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import { psychometricApi, type AdaptiveExamSummary } from '@/entities/psychometric';
 
 type ExamFilter = 'all' | 'available' | 'submitted' | 'graded';
 
@@ -19,6 +20,21 @@ export function StudentExams() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ExamFilter>('all');
   const [subjectFilter, setSubjectFilter] = useState<string>('__all__');
+  const [adaptiveExams, setAdaptiveExams] = useState<AdaptiveExamSummary[] | null>(null);
+  const [adaptiveCatalogError, setAdaptiveCatalogError] = useState<string | null>(null);
+
+  const loadAdaptiveExams = useCallback(async () => {
+    setAdaptiveCatalogError(null);
+    try {
+      setAdaptiveExams(await psychometricApi.listAdaptiveExams());
+    } catch (reason) {
+      setAdaptiveCatalogError(reason instanceof Error ? reason.message : 'Exam mode could not be verified.');
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadAdaptiveExams();
+  }, [loadAdaptiveExams, currentUser?.id]);
 
   if (!currentUser) return null;
 
@@ -60,6 +76,11 @@ export function StudentExams() {
         <h1 className="text-2xl font-bold text-gray-900">My Exams</h1>
         <p className="text-gray-500 mt-0.5 text-sm">View and take exams for your enrolled classes</p>
       </div>
+
+      {adaptiveCatalogError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+        <span>Exam mode could not be verified. Reconnect before starting an examination.</span>
+        <button type="button" onClick={() => void loadAdaptiveExams()} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-semibold">Retry exam mode check</button>
+      </div>}
 
       {/* Mobile filter */}
       <div className="sm:hidden">
@@ -135,6 +156,9 @@ export function StudentExams() {
             const sub = getStudentSubmission(exam.id, currentUser.id);
             const state = getExamState(exam.id);
             const canTake = !sub && exam.status === 'published';
+            const adaptiveExam = adaptiveExams?.find(item => item.id === exam.id);
+            const adaptiveSessionEnded = adaptiveExam
+              && ['completed', 'invalidated', 'expired'].includes(adaptiveExam.sessionState ?? '');
 
             return (
               <div key={exam.id} className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow flex flex-col">
@@ -147,6 +171,8 @@ export function StudentExams() {
                     {exam.status}
                   </Badge>
                 </div>
+
+                {adaptiveExam && <span className="mb-3 w-fit rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800">Adaptive examination</span>}
 
                 <p className="text-xs text-gray-500 mb-4 line-clamp-2">{exam.description}</p>
 
@@ -161,16 +187,16 @@ export function StudentExams() {
                     </div>
                   </div>
                   <div className="bg-gray-50 rounded-lg p-2.5 text-center">
-                    <div className="text-xs text-gray-400">Total Marks</div>
-                    <div className="text-sm font-semibold text-gray-900 mt-0.5">{exam.totalMarks}</div>
+                    <div className="text-xs text-gray-400">{adaptiveExam ? 'Score type' : 'Total Marks'}</div>
+                    <div className="text-sm font-semibold text-gray-900 mt-0.5">{adaptiveExam ? 'Calibrated' : exam.totalMarks}</div>
                   </div>
                   <div className="bg-gray-50 rounded-lg p-2.5 text-center">
-                    <div className="text-xs text-gray-400">Questions</div>
-                    <div className="text-sm font-semibold text-gray-900 mt-0.5">{exam.questions.length}</div>
+                    <div className="text-xs text-gray-400">{adaptiveExam ? 'Question count' : 'Questions'}</div>
+                    <div className="text-sm font-semibold text-gray-900 mt-0.5">{adaptiveExam ? 'Variable' : exam.questions.length}</div>
                   </div>
                   <div className="bg-gray-50 rounded-lg p-2.5 text-center">
-                    <div className="text-xs text-gray-400">Pass Mark</div>
-                    <div className="text-sm font-semibold text-gray-900 mt-0.5">{exam.passingMarks}</div>
+                    <div className="text-xs text-gray-400">{adaptiveExam ? 'Grade policy' : 'Pass Mark'}</div>
+                    <div className="text-sm font-semibold text-gray-900 mt-0.5">{adaptiveExam ? 'Teacher set' : exam.passingMarks}</div>
                   </div>
                 </div>
 
@@ -222,12 +248,27 @@ export function StudentExams() {
 
                 <div className="mt-auto">
                   {canTake ? (
-                    <button
-                      onClick={() => navigate(`/student/take-exam/${exam.id}`)}
-                      className="w-full bg-gray-900 text-white py-2 rounded-xl text-sm font-medium hover:bg-gray-700 transition-colors"
-                    >
-                      Start Exam
-                    </button>
+                    adaptiveExams === null ? (
+                      <button type="button" disabled className="w-full bg-gray-100 text-gray-500 py-2 rounded-xl text-sm font-medium cursor-wait">
+                        {adaptiveCatalogError ? 'Exam mode unavailable' : 'Checking exam mode…'}
+                      </button>
+                    ) : adaptiveExam && adaptiveSessionEnded ? (
+                      <button type="button" disabled className="w-full bg-gray-100 text-gray-500 py-2 rounded-xl text-sm font-medium cursor-default">Adaptive session ended</button>
+                    ) : adaptiveExam ? (
+                      <button
+                        onClick={() => navigate(`/student/adaptive/${exam.id}`)}
+                        className="w-full bg-indigo-700 text-white py-2 rounded-xl text-sm font-medium hover:bg-indigo-800 transition-colors"
+                      >
+                        {adaptiveExam.sessionState === 'active' ? 'Resume Adaptive Exam' : 'Start Adaptive Exam'}
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => navigate(`/student/take-exam/${exam.id}`)}
+                        className="w-full bg-gray-900 text-white py-2 rounded-xl text-sm font-medium hover:bg-gray-700 transition-colors"
+                      >
+                        Start Exam
+                      </button>
+                    )
                   ) : sub?.status === 'graded' ? (
                     <button className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-600 py-2 rounded-xl text-sm font-medium border border-gray-200 cursor-default">
                       <CheckCircle2 className="w-4 h-4" /> Graded

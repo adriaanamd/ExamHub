@@ -216,6 +216,16 @@ export const API_ENDPOINTS: EndpointDoc[] = [
     },
   },
   {
+    id: 'adaptive-exams-list',
+    method: 'GET',
+    path: '/api/adaptive-exams',
+    group: 'Adaptive Examinations',
+    description: 'Student only. Lists published adaptive examinations available to the signed-in student with safe exam metadata and an existing session state. Questions, answer keys, and live ability state are omitted.',
+    auth: true,
+    role: 'student',
+    responseExample: [{ id: 'exam-1', title: 'Adaptive Logic', subject: 'Logic', className: 'Discrete Mathematics A', sessionState: null }],
+  },
+  {
     id: 'adaptive-session-start',
     method: 'POST',
     path: '/api/adaptive-sessions/start',

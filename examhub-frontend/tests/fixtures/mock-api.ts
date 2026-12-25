@@ -229,6 +229,7 @@ export function createSummaryFromData(data: AllData, role = 'student') {
 export async function mockDataAll(page: Page, data: AllData) {
   await page.route('**/api/data/summary', route => jsonOk(route, createSummaryFromData(data)));
   await page.route('**/api/data/all', route => jsonOk(route, data));
+  await page.route('**/api/adaptive-exams', route => jsonOk(route, []));
 }
 
 export async function mockLogin(page: Page, user: User, data: AllData) {

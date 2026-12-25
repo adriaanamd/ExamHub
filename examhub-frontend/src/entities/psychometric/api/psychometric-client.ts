@@ -43,6 +43,25 @@ export interface AdaptiveSessionStart {
   deadlineAt?: string;
 }
 
+export interface AdaptiveExamSummary {
+  id: string;
+  title: string;
+  description: string;
+  classId: string;
+  className: string;
+  subject: string;
+  durationMinutes: number;
+  totalMarks: number;
+  passingMarks: number;
+  startDate: string | null;
+  endDate: string | null;
+  effectiveStartDate: string | null;
+  effectiveEndDate: string | null;
+  extraTimeMinutes: number;
+  sessionId: string | null;
+  sessionState: 'active' | 'completed' | 'invalidated' | 'expired' | string | null;
+}
+
 export interface AdaptiveStudentItem {
   id: string;
   text: string;
@@ -72,6 +91,8 @@ export interface AdaptiveNextResponse {
 }
 
 export const psychometricApi = {
+  listAdaptiveExams: () => request<AdaptiveExamSummary[]>('GET', '/adaptive-exams', undefined, true),
+
   listConstructs: () => request<PsychometricConstruct[]>('GET', '/psychometrics/constructs', undefined, true),
 
   createConstruct: (input: Pick<PsychometricConstruct, 'constructKey' | 'displayName' | 'subject' | 'description'>) =>
