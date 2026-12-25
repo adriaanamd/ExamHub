@@ -1,0 +1,25 @@
+{
+  "provenance": "Closed-form arithmetic and direct Bernoulli calculations; fixtures are independently derived and do not call the implementation under test.",
+  "tolerance": 1e-12,
+  "logistic": [
+    { "x": -2, "probability": 0.11920292202211755 },
+    { "x": 0, "probability": 0.5 },
+    { "x": 2, "probability": 0.8807970779778823 }
+  ],
+  "rasch": { "theta": 1, "b": 0, "probability": 0.7310585786300049 },
+  "ctt": {
+    "responses": [
+      { "correct": true, "totalScore": 9 },
+      { "correct": true, "totalScore": 8 },
+      { "correct": false, "totalScore": 7 },
+      { "correct": false, "totalScore": 6 },
+      { "correct": true, "totalScore": 5 },
+      { "correct": false, "totalScore": 4 },
+      { "correct": true, "totalScore": 3 },
+      { "correct": false, "totalScore": 2 }
+    ],
+    "difficulty": 0.5,
+    "groupSize": 2,
+    "discrimination": 0.5
+  }
+}
