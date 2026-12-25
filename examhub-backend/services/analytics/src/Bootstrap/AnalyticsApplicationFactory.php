@@ -75,7 +75,7 @@ final class AnalyticsApplicationFactory
         $reportService = new ReportService($reportRepository, $dataService, new QuestionAnalyticsCalculator());
         $psychometricRepository = new RoutinePsychometricRepository($gateway);
         $matrixBuilder = new HistoricalResponseMatrixBuilder();
-        $psychometricService = new PsychometricService($psychometricRepository, $matrixBuilder);
+        $psychometricService = new PsychometricService($psychometricRepository, $matrixBuilder, $crypto);
         $classicalTestReportService = new ClassicalTestReportService(
             $psychometricRepository,
             $matrixBuilder,

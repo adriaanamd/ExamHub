@@ -41,9 +41,10 @@ final class RoutinePsychometricRepository implements PsychometricRepository
 
     public function enqueueCalibration(array $run): ?array
     {
-        $row = $this->gateway->call('sp_psychometric_calibration_enqueue', [
+        $row = $this->gateway->call('sp_psychometric_calibration_enqueue_with_payload', [
             $run['id'], $run['constructId'], $run['requestedBy'], $run['role'], $run['model'],
             $run['datasetSha256'], $run['configurationJson'], $run['sampleSize'],
+            $run['payloadCiphertext'], $run['payloadIv'], $run['payloadTag'],
         ])[0] ?? null;
         return is_array($row) ? $row : null;
     }

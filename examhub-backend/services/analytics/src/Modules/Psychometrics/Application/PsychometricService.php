@@ -6,6 +6,7 @@ namespace ExamHub\Analytics\Modules\Psychometrics\Application;
 
 use ExamHub\Analytics\Modules\Psychometrics\Domain\HistoricalResponseMatrixBuilder;
 use ExamHub\Analytics\Modules\Psychometrics\Domain\PsychometricRepository;
+use ExamHub\SharedKernel\Security\AesGcmCrypto;
 use ExamHub\SharedKernel\Support\ApiException;
 
 final class PsychometricService
@@ -13,6 +14,7 @@ final class PsychometricService
     public function __construct(
         private PsychometricRepository $repository,
         private HistoricalResponseMatrixBuilder $matrixBuilder,
+        private AesGcmCrypto $crypto,
     ) {
     }
 
@@ -53,8 +55,8 @@ final class PsychometricService
         if (!in_array($role, ['teacher', 'admin'], true) || $constructId === '' || $examId === '') {
             throw new ApiException(422, 'Calibration request identity is invalid.');
         }
-        if ($model !== 'rasch') {
-            throw new ApiException(422, 'The production calibration queue currently accepts the fixed-discrimination Rasch model.');
+        if (!in_array($model, ['rasch', '2pl', '3pl'], true)) {
+            throw new ApiException(422, 'Calibration model must be rasch, 2pl, or 3pl.');
         }
         $construct = $this->repository->findConstruct($constructId, $role, $userId);
         if ($construct === null) {
@@ -95,12 +97,24 @@ final class PsychometricService
         if ($items === [] || count($responseRows) < 200) {
             throw new ApiException(422, 'Calibration requires at least 200 completed attempts with scorable responses; this is an operational safeguard for the current worker.');
         }
+        if (count($items) > 5000 || count($responseRows) > 100000
+            || count($items) * count($responseRows) > 5000000) {
+            throw new ApiException(422, 'Calibration response matrix exceeds the worker resource limits.');
+        }
         $revisionByItem = [];
         foreach ($items as $item) {
             $revisionByItem[$item['itemId']] = $item['revision'];
         }
         $dataset = ['itemIds' => array_column($items, 'itemId'), 'revisionByItem' => $revisionByItem, 'responses' => $responseRows];
-        $datasetSha256 = hash('sha256', json_encode($dataset, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $datasetJson = json_encode($dataset, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (strlen($datasetJson) > 15 * 1024 * 1024) {
+            throw new ApiException(422, 'Calibration response matrix exceeds the encrypted dataset storage limit.');
+        }
+        $encryptedDataset = $this->crypto->encrypt($datasetJson);
+        if ($encryptedDataset === null) {
+            throw new \RuntimeException('Calibration response matrix could not be encrypted.');
+        }
+        $datasetSha256 = hash('sha256', $datasetJson);
         $configuration = [
             'examId' => $examId,
             'itemIds' => array_column($items, 'itemId'),
@@ -113,6 +127,9 @@ final class PsychometricService
             'id' => self::uuid(), 'constructId' => $constructId, 'requestedBy' => $userId,
             'role' => $role, 'model' => $model, 'datasetSha256' => $datasetSha256,
             'configurationJson' => json_encode($configuration, JSON_THROW_ON_ERROR), 'sampleSize' => count($responseRows),
+            'payloadCiphertext' => $encryptedDataset['ciphertext'],
+            'payloadIv' => $encryptedDataset['iv'],
+            'payloadTag' => $encryptedDataset['tag'],
         ]);
         return $run ?? throw new \RuntimeException('Calibration run was not queued.');
     }

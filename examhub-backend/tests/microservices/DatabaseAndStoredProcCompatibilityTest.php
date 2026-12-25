@@ -27,6 +27,7 @@ use ExamHub\SharedKernel\Database\RoutineGateway;
 use ExamHub\SharedKernel\Database\SqlScriptRunner;
 use ExamHub\SharedKernel\Http\Request;
 use ExamHub\SharedKernel\Http\InternalServiceAuth;
+use ExamHub\SharedKernel\Security\AesGcmCrypto;
 use ExamHub\SharedKernel\Support\ApiException;
 
 $failures = [];
@@ -241,6 +242,33 @@ try {
         || $constructItems['status'] !== 200 || ($constructItems['data'] ?? null) !== []
         || $insufficientCalibration['status'] !== 422) {
         $failures[] = 'Owner-scoped psychometric construct and calibration feasibility endpoints failed.';
+    }
+    $datasetJson = json_encode([
+        'itemIds' => ['calibration-fixture-item'],
+        'revisionByItem' => ['calibration-fixture-item' => str_repeat('a', 64)],
+        'responses' => [[1], [0]],
+    ], JSON_THROW_ON_ERROR);
+    $encryptedDataset = (new AesGcmCrypto($config->encryptionKey))->encrypt($datasetJson);
+    if ($encryptedDataset === null) {
+        throw new RuntimeException('Psychometric payload fixture could not be encrypted.');
+    }
+    $queuedCalibration = $appGateway->call('sp_psychometric_calibration_enqueue_with_payload', [
+        '10000000-0000-4000-8000-000000000099', $apiConstructId, $teacherUser['id'], 'teacher', '2pl',
+        hash('sha256', $datasetJson), json_encode(['fixture' => true], JSON_THROW_ON_ERROR), 2,
+        $encryptedDataset['ciphertext'], $encryptedDataset['iv'], $encryptedDataset['tag'],
+    ])[0] ?? null;
+    $storedCiphertext = $appPdo->prepare('SELECT payload_ciphertext, payload_iv, payload_tag FROM psychometric_calibration_payloads WHERE calibration_run_id = ?');
+    $storedCiphertext->execute(['10000000-0000-4000-8000-000000000099']);
+    $storedPayload = $storedCiphertext->fetch(PDO::FETCH_ASSOC) ?: [];
+    if (($queuedCalibration['model'] ?? '') !== '2pl'
+        || !isset($storedPayload['payload_ciphertext'])
+        || $storedPayload['payload_ciphertext'] === $datasetJson
+        || (new AesGcmCrypto($config->encryptionKey))->decryptFromParts(
+            $storedPayload['payload_ciphertext'] ?? null,
+            $storedPayload['payload_iv'] ?? null,
+            $storedPayload['payload_tag'] ?? null,
+        ) !== $datasetJson) {
+        $failures[] = 'Encrypted psychometric calibration dataset queue failed on MariaDB.';
     }
 
     $constructId = '10000000-0000-4000-8000-000000000001';

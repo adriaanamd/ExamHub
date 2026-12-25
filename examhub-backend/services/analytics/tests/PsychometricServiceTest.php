@@ -12,6 +12,7 @@ use ExamHub\Analytics\Modules\Psychometrics\Domain\DistractorAndCorrelationStati
 use ExamHub\Analytics\Modules\Psychometrics\Domain\PsychometricRepository;
 use ExamHub\Analytics\Modules\Psychometrics\Domain\HistoricalResponseMatrixBuilder;
 use ExamHub\SharedKernel\Support\ApiException;
+use ExamHub\SharedKernel\Security\AesGcmCrypto;
 
 $repository = new class implements PsychometricRepository {
     public array $queued = [];
@@ -41,12 +42,24 @@ for ($i = 0; $i < 200; $i++) {
     ]];
 }
 $repository->attempts = $attempts;
-$service = new PsychometricService($repository, new HistoricalResponseMatrixBuilder());
+$crypto = new AesGcmCrypto(str_repeat('k', 32));
+$service = new PsychometricService($repository, new HistoricalResponseMatrixBuilder(), $crypto);
 $run = $service->enqueueCalibration(['id' => 'teacher-1', 'role' => 'teacher'], 'construct-1', ['examId' => 'exam-1']);
 if (($run['model'] ?? '') !== 'rasch' || ($run['sampleSize'] ?? 0) !== 200
     || preg_match('/^[a-f0-9]{64}$/', (string) ($run['datasetSha256'] ?? '')) !== 1
-    || str_contains((string) ($run['configurationJson'] ?? ''), 'attempt-0')) {
-    fwrite(STDERR, "Calibration request did not record scoped provenance without storing student response rows.\n");
+    || str_contains((string) ($run['configurationJson'] ?? ''), 'attempt-0')
+    || !is_string($run['payloadCiphertext'] ?? null)) {
+    fwrite(STDERR, "Calibration request did not record scoped provenance with an encrypted response matrix.\n");
+    exit(1);
+}
+$encryptedDataset = $crypto->decryptFromParts(
+    $run['payloadCiphertext'] ?? null,
+    $run['payloadIv'] ?? null,
+    $run['payloadTag'] ?? null,
+);
+if (!is_string($encryptedDataset) || str_contains($encryptedDataset, 'attempt-0')
+    || str_contains($encryptedDataset, 'student-') || !str_contains($encryptedDataset, '"responses"')) {
+    fwrite(STDERR, "Calibration payload did not encrypt an anonymized response matrix.\n");
     exit(1);
 }
 $repository->exam = ['id' => 'exam-1', 'subject' => 'Mathematics', 'questions' => [
@@ -117,8 +130,8 @@ if (($essayReport['items'][0]['distractors'] ?? null) !== []) {
     exit(1);
 }
 try {
-    $service->enqueueCalibration(['id' => 'teacher-1', 'role' => 'teacher'], 'construct-1', ['examId' => 'exam-1', 'model' => '2pl']);
-    fwrite(STDERR, "Unsupported calibration model was queued.\n");
+    $service->enqueueCalibration(['id' => 'teacher-1', 'role' => 'teacher'], 'construct-1', ['examId' => 'exam-1', 'model' => 'unknown']);
+    fwrite(STDERR, "Unknown calibration model was queued.\n");
     exit(1);
 } catch (ApiException $exception) {
     if ($exception->status !== 422) {
