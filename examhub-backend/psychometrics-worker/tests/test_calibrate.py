@@ -27,6 +27,7 @@ class RaschCalibrationTests(unittest.TestCase):
         self.assertLess(difficulties[0], difficulties[1])
         self.assertLess(difficulties[1], difficulties[2])
         self.assertEqual(output["items"][1]["validResponseCount"], 400 - 37)
+        self.assertTrue(all(item["difficultyStandardError"] > 0 for item in output["items"]))
 
     def test_rejects_invalid_and_insufficient_matrices(self):
         with self.assertRaisesRegex(ValueError, "insufficient_calibration_sample"):
@@ -41,6 +42,7 @@ class RaschCalibrationTests(unittest.TestCase):
         )
         self.assertEqual(output["items"][0]["status"], "boundary_estimate")
         self.assertEqual(output["items"][0]["difficulty"], -4.0)
+        self.assertIsNone(output["items"][0]["difficultyStandardError"])
 
 
 if __name__ == "__main__":

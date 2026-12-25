@@ -128,14 +128,34 @@ def calibrate_rasch(payload: dict[str, Any], limits: Limits = Limits()) -> dict[
             break
 
     flags = []
+    final_probabilities = expit(theta[:, None] - difficulties[None, :])
+    final_log_p = np.log(np.clip(final_probabilities, 1e-300, 1.0))
+    final_log_q = np.log(np.clip(1.0 - final_probabilities, 1e-300, 1.0))
+    final_conditional = np.log(prior_weights)[None, :] + (
+        observed[:, :, None] * (matrix[:, :, None] * final_log_p.T[None, :, :]
+        + (1.0 - matrix[:, :, None]) * final_log_q.T[None, :, :])
+    ).sum(axis=1)
+    final_posterior = np.exp(final_conditional - logsumexp(final_conditional, axis=1, keepdims=True))
     for item_index, (item, difficulty) in enumerate(zip(item_ids, difficulties, strict=True)):
         item_observed = observed[:, item_index]
         item_values = matrix[item_observed, item_index]
         boundary = bool(np.all(item_values == 1) or np.all(item_values == 0)
                         or abs(difficulty - limits.difficulty_min) < 1e-8
                         or abs(difficulty - limits.difficulty_max) < 1e-8)
+        item_probability = expit(theta - difficulty)
+        observed_information = 0.0
+        for person_index in np.flatnonzero(item_observed):
+            posterior_row = final_posterior[person_index]
+            score = item_probability - matrix[person_index, item_index]
+            posterior_score_mean = float(posterior_row @ score)
+            conditional_information = float(posterior_row @ (item_probability * (1.0 - item_probability)))
+            missing_information = float(posterior_row @ ((score - posterior_score_mean) ** 2))
+            observed_information += conditional_information - missing_information
+        standard_error = (1.0 / np.sqrt(observed_information)
+                          if observed_information > 1e-10 and not boundary else None)
         flags.append({"itemId": item, "difficulty": float(difficulty), "discrimination": 1.0,
                       "guessing": 0.0, "validResponseCount": int(item_observed.sum()),
+                      "difficultyStandardError": float(standard_error) if standard_error is not None else None,
                       "status": "boundary_estimate" if boundary else "provisional"})
 
     return {
