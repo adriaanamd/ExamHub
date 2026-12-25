@@ -88,8 +88,10 @@ BEGIN
     AND item_revision_sha256 = p_revision_sha256 AND exposure_window = p_exposure_window
   FOR UPDATE;
 
-  IF v_state = 'reserved' OR v_state = 'committed' THEN
+  IF v_state = 'reserved' THEN
     SET v_reserved = 1;
+  ELSEIF v_state = 'committed' THEN
+    SET v_reserved = 0;
   ELSE
     UPDATE adaptive_item_exposure
     SET active_reservations = active_reservations + 1

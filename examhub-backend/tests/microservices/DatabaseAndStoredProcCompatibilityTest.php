@@ -10,6 +10,8 @@ require_once __DIR__ . '/../../services/integrity/bootstrap/autoload.php';
 
 use ExamHub\Analytics\Bootstrap\AnalyticsApplicationFactory;
 use ExamHub\Assessment\Bootstrap\AssessmentApplicationFactory;
+use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionRepository;
+use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineItemExposureRepository;
 use ExamHub\Identity\Bootstrap\IdentityApplicationFactory;
 use ExamHub\Integrity\Bootstrap\IntegrityApplicationFactory;
 use ExamHub\SharedKernel\Config\Env;
@@ -155,6 +157,56 @@ try {
         $failures[] = 'Exam creation via sp_exams_create failed.';
     }
     $examId = (string) ($examResp['data']['id'] ?? '');
+
+    // Adaptive session read model and response transaction must run on the same MariaDB schema.
+    $constructId = '10000000-0000-4000-8000-000000000001';
+    $calibrationId = '10000000-0000-4000-8000-000000000002';
+    $adaptiveSessionId = '10000000-0000-4000-8000-000000000003';
+    $itemRevision = str_repeat('d', 64);
+    $appPdo->prepare('INSERT INTO psychometric_constructs (id, owner_user_id, construct_key, display_name, subject, status) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$constructId, $teacherUser['id'], 'compat-construct', 'Compatibility construct', 'Geo', 'active']);
+    $appPdo->prepare('INSERT INTO psychometric_calibration_runs (id, construct_id, requested_by, model, status, dataset_sha256, configuration_json, sample_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$calibrationId, $constructId, $teacherUser['id'], 'rasch', 'converged', str_repeat('e', 64), json_encode(['priorMean' => 0, 'priorStandardDeviation' => 1]), 20]);
+    $appPdo->prepare('INSERT INTO psychometric_item_calibrations (calibration_run_id, item_id, item_revision_sha256, difficulty_b, discrimination_a, valid_response_count, eligibility) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$calibrationId, 'q-1', $itemRevision, 0.0, 1.0, 20, 'eligible']);
+    $appPdo->prepare('INSERT INTO adaptive_exam_sessions (id, exam_id, student_id, construct_id, calibration_run_id, item_bank_revision_sha256, configuration_json, state, ability_estimator, current_ability, posterior_variance, administered_count, active_item_id, item_sequence_json, content_state_json, exposure_decisions_json, deadline_ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$adaptiveSessionId, $examId, $studentUser['id'], $constructId, $calibrationId, str_repeat('f', 64), json_encode(['priorMean' => 0, 'priorStandardDeviation' => 1]), 'active', 'eap', 0.0, 1.0, 0, 'q-1', '[]', '{}', '{}', gmdate('Y-m-d H:i:s', time() + 3600)]);
+    $adaptiveRepository = new RoutineAdaptiveSessionRepository($appGateway);
+    $loadedAdaptiveSession = $adaptiveRepository->findForStudent($adaptiveSessionId, (string) $studentUser['id']);
+    if (($loadedAdaptiveSession['activeItem']['answerKey'] ?? null) !== 'Paris') {
+        $failures[] = 'Adaptive session repository did not privately resolve the active item snapshot.';
+    }
+    $exposureRepository = new RoutineItemExposureRepository($appGateway);
+    $exposureRepository->registerEligible($adaptiveSessionId, $constructId, 'q-1', $itemRevision, 'default', 2);
+    if (!$exposureRepository->reserve($adaptiveSessionId, $constructId, 'q-1', $itemRevision, 'default', 2)['reserved']) {
+        $failures[] = 'Adaptive item exposure reservation failed below its hard cap.';
+    }
+    $adaptiveResponse = [
+        'sessionId' => $adaptiveSessionId,
+        'studentId' => (string) $studentUser['id'],
+        'itemId' => 'q-1',
+        'itemRevisionSha256' => $itemRevision,
+        'exposureWindow' => 'default',
+        'response' => 'Paris',
+        'correct' => true,
+        'idempotencyHash' => hash('sha256', 'adaptive-request-1'),
+        'ability' => 0.25,
+        'variance' => 0.6,
+        'expectedVersion' => 0,
+    ];
+    if ($adaptiveRepository->recordResponse($adaptiveResponse)['status'] !== 'recorded'
+        || $adaptiveRepository->recordResponse($adaptiveResponse)['status'] !== 'duplicate') {
+        $failures[] = 'Adaptive response transaction was not idempotent in MariaDB.';
+    }
+    $staleAdaptiveResponse = $adaptiveResponse;
+    $staleAdaptiveResponse['idempotencyHash'] = hash('sha256', 'adaptive-request-2');
+    if ($adaptiveRepository->recordResponse($staleAdaptiveResponse)['status'] !== 'conflict') {
+        $failures[] = 'Adaptive response transaction accepted a stale item replay.';
+    }
+    $exposureState = $appPdo->query("SELECT administrations, active_reservations FROM adaptive_item_exposure WHERE construct_id = '{$constructId}' AND item_id = 'q-1' AND exposure_window = 'default'")->fetch(PDO::FETCH_ASSOC);
+    if ((int) ($exposureState['administrations'] ?? -1) !== 1 || (int) ($exposureState['active_reservations'] ?? -1) !== 0) {
+        $failures[] = 'Adaptive response did not atomically finalize its exposure reservation.';
+    }
 
     $startResp = $assessment['router']->dispatch(
         new Request('POST', '/results/start', [], ['examId' => $examId]),

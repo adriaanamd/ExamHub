@@ -9,6 +9,7 @@ $tests = [
     __DIR__ . '/RandomizedInformationSelectorTest.php',
     __DIR__ . '/ContentQuotaFeasibilityTest.php',
     __DIR__ . '/ItemExposurePolicyTest.php',
+    __DIR__ . '/AdaptiveResponseServiceTest.php',
     __DIR__ . '/ExamValidationTest.php',
     __DIR__ . '/ResultAttemptIdempotencyTest.php',
 ];
