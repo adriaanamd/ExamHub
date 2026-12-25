@@ -16,14 +16,19 @@ use ExamHub\Analytics\Modules\Reports\Presentation\AdminAnalyticsController;
 use ExamHub\Analytics\Modules\Reports\Presentation\ReportsController;
 use ExamHub\Analytics\Modules\Psychometrics\Application\PsychometricService;
 use ExamHub\Analytics\Modules\Psychometrics\Application\ClassicalTestReportService;
+use ExamHub\Analytics\Modules\Psychometrics\Application\AbilityEstimationService;
 use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
 use ExamHub\Analytics\Modules\Psychometrics\Domain\HistoricalResponseMatrixBuilder;
 use ExamHub\Analytics\Modules\Psychometrics\Domain\ClassicalItemStatistics;
 use ExamHub\Analytics\Modules\Psychometrics\Domain\ClassicalTestStatistics;
 use ExamHub\Analytics\Modules\Psychometrics\Domain\DistractorAndCorrelationStatistics;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\ExpectedAPosterioriAbilityEstimator;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\MaximumAPosterioriAbilityEstimator;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\MaximumLikelihoodAbilityEstimator;
 use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\RoutinePsychometricRepository;
 use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\HttpInvalidatedStudentLookup;
 use ExamHub\Analytics\Modules\Psychometrics\Presentation\PsychometricController;
+use ExamHub\Analytics\Modules\Psychometrics\Presentation\AbilityEstimationController;
 use ExamHub\Analytics\Shared\AnalyticsRowMapper;
 use ExamHub\Contracts\Auth\HybridTokenSessionVerifier;
 use ExamHub\Contracts\Auth\TokenSessionVerifier;
@@ -87,6 +92,11 @@ final class AnalyticsApplicationFactory
             new DataController($dataService),
             new DocsController($docsService),
             new PsychometricController($psychometricService, $classicalTestReportService, $invalidatedStudentLookup),
+            new AbilityEstimationController(new AbilityEstimationService(
+                new MaximumLikelihoodAbilityEstimator(),
+                new MaximumAPosterioriAbilityEstimator(),
+                new ExpectedAPosterioriAbilityEstimator(),
+            )),
         );
 
         $tokenVerifier = new HybridTokenSessionVerifier(

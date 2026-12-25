@@ -17,6 +17,8 @@ $tests = [
     __DIR__ . '/MaximumLikelihoodAbilityEstimatorTest.php',
     __DIR__ . '/MaximumAPosterioriAbilityEstimatorTest.php',
     __DIR__ . '/ExpectedAPosterioriAbilityEstimatorTest.php',
+    __DIR__ . '/AbilityEstimationServiceTest.php',
+    __DIR__ . '/AbilityEstimationRoutesTest.php',
     __DIR__ . '/ItemInformationTest.php',
     __DIR__ . '/TestInformationTest.php',
     __DIR__ . '/PsychometricReferenceFixturesTest.php',
