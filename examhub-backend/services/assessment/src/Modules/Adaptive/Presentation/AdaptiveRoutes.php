@@ -23,6 +23,7 @@ final class AdaptiveRoutes
         $router->add('POST', '/adaptive-sessions/start', static fn (Request $request, array $params, ?array $user): array => $controller->startSession($request, $user ?? []), true, ['student']);
         $router->add('GET', '/adaptive-sessions/:id/next', static fn (Request $request, array $params, ?array $user): array => $sessionController->nextItem($params, $user ?? []), true, ['student']);
         $router->add('POST', '/adaptive-sessions/:id/responses', static fn (Request $request, array $params, ?array $user): array => $sessionController->submitResponse($request, $params, $user ?? []), true, ['student']);
+        $router->add('POST', '/exams/:id/adaptive-results/release', static fn (Request $request, array $params, ?array $user): array => $resultsSnapshotController->releaseForOwner($params, $user ?? []), true, ['admin', 'teacher']);
         $router->add(
             'POST',
             '/internal/psychometrics/exams/:id/adaptive-results',

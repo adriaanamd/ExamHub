@@ -65,13 +65,16 @@ foreach (['db:', 'identity:', 'assessment:', 'analytics:', 'integrity:', 'gatewa
 if (!str_contains($compose, 'examhub_internal:') || !str_contains($compose, 'examhub_public:')) {
     $failures[] = 'docker-compose.yml must define isolated examhub_internal and examhub_public networks.';
 }
+if (!str_contains($compose, 'app_029_adaptive_result_release.sql')) {
+    $failures[] = 'docker-compose.yml must mount the adaptive result release migration.';
+}
 
 // Ensure internal microservices do not expose host ports directly
 if (preg_match('/^\s*-\s*"800[1-4]:/m', $compose) === 1) {
     $failures[] = 'Internal microservices should not expose public host ports in docker-compose.yml.';
 }
 
-// 4. Verify all 62 canonical routes map cleanly to Nginx upstreams
+// 4. Verify all 63 canonical routes map cleanly to Nginx upstreams
 $serviceRoutes = [
     'identity' => GatewayRouteCatalog::routesForService(GatewayRouteCatalog::SERVICE_IDENTITY),
     'assessment' => GatewayRouteCatalog::routesForService(GatewayRouteCatalog::SERVICE_ASSESSMENT),
@@ -79,8 +82,8 @@ $serviceRoutes = [
     'integrity' => GatewayRouteCatalog::routesForService(GatewayRouteCatalog::SERVICE_INTEGRITY),
 ];
 $totalServiceRoutes = array_sum(array_map('count', $serviceRoutes));
-if ($totalServiceRoutes !== 62) {
-    $failures[] = sprintf('Expected 62 routes across the 4 services (+1 gateway health = 63), got %d.', $totalServiceRoutes);
+if ($totalServiceRoutes !== 63) {
+    $failures[] = sprintf('Expected 63 routes across the 4 services (+1 gateway health = 64), got %d.', $totalServiceRoutes);
 }
 
 if ($failures !== []) {

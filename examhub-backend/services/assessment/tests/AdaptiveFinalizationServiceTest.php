@@ -22,11 +22,14 @@ $sessions = new class implements AdaptiveSessionRepository {
 };
 $finalization = new class implements AdaptiveFinalizationRepository {
     public array $call = [];
+    public bool $released = false;
     public function finalize(string $sessionId, string $studentId, string $stoppingReason, array $result): array
     {
         $this->call = compact('sessionId', 'studentId', 'stoppingReason', 'result');
         return ['status' => 'finalized', 'result' => $result];
     }
+    public function releaseImmediately(string $sessionId, string $studentId): bool { return $this->released; }
+    public function getForStudent(string $sessionId, string $studentId): ?array { return null; }
 };
 $service = new AdaptiveFinalizationService($sessions, $finalization, new AdaptiveResultScorer());
 $completed = $service->finalize('student-1', 'session-1', [
@@ -36,6 +39,25 @@ if ($completed['status'] !== 'finalized' || $completed['result']['rawPercentage'
     || $completed['result']['scaledScore'] !== 55.0 || $completed['result']['scaledStandardError'] !== 5.0
     || $completed['result']['stoppingReason'] !== 'maximum_length' || $completed['result']['precisionMet'] !== false) {
     fwrite(STDERR, "Adaptive finalization lost raw, scaled, or stopping-rule detail.\n");
+    exit(1);
+}
+$finalization->released = true;
+$sessionsImmediate = new class implements AdaptiveSessionRepository {
+    public function findForStudent(string $sessionId, string $studentId): ?array
+    {
+        return ['history' => [], 'currentAbility' => 0.0, 'posteriorVariance' => 1.0,
+            'configuration' => ['resultReleasePolicy' => 'immediate']];
+    }
+    public function findResponseByIdempotencyKey(string $sessionId, string $idempotencyHash): ?array { return null; }
+    public function recordResponse(array $response): array { return ['status' => 'conflict']; }
+    public function claimNextItem(string $sessionId, string $studentId, int $expectedVersion, string $itemId, string $revisionSha256, string $exposureWindow, int $maximumExposure): array { return ['status' => 'conflict', 'activeItemId' => null]; }
+};
+$immediateService = new AdaptiveFinalizationService($sessionsImmediate, $finalization, new AdaptiveResultScorer());
+$immediate = $immediateService->finalize('student-1', 'session-2', [
+    'stop' => true, 'valid' => true, 'reason' => 'precision', 'precisionMet' => true,
+]);
+if (($immediate['resultReleased'] ?? false) !== true) {
+    fwrite(STDERR, "Immediate adaptive result release was not persisted through the finalization repository.\n");
     exit(1);
 }
 try {

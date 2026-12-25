@@ -17,4 +17,13 @@ final class RoutineAdaptiveExamResultsSnapshotRepository implements AdaptiveExam
     {
         return $this->gateway->call('sp_adaptive_exam_results_snapshot_for_owner', [$examId, $userId, $role]);
     }
+
+    public function releaseCompletedResultsForOwner(string $examId, string $userId, string $role): array
+    {
+        $row = $this->gateway->call('sp_adaptive_exam_results_release_for_teacher', [$examId, $role, $userId])[0] ?? [];
+        return [
+            'outcome' => (string) ($row['outcome'] ?? 'invalid_request'),
+            'releasedCount' => (int) ($row['releasedCount'] ?? 0),
+        ];
+    }
 }

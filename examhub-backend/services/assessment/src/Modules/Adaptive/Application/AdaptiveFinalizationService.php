@@ -41,6 +41,19 @@ final class AdaptiveFinalizationService
             (bool) ($stoppingDecision['precisionMet'] ?? false),
         );
         $result['stoppingReason'] = (string) $stoppingDecision['reason'];
-        return $this->finalization->finalize($sessionId, $studentId, $result['stoppingReason'], $result);
+        $stored = $this->finalization->finalize($sessionId, $studentId, $result['stoppingReason'], $result);
+        if (($stored['status'] ?? '') === 'finalized' || ($stored['status'] ?? '') === 'duplicate') {
+            $releasePolicy = (string) ($session['configuration']['resultReleasePolicy'] ?? 'teacher_approval');
+            $stored['resultReleased'] = $releasePolicy === 'immediate'
+                ? $this->finalization->releaseImmediately($sessionId, $studentId)
+                : (bool) ($stored['result']['resultReleased'] ?? false);
+        }
+        return $stored;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function resultForStudent(string $studentId, string $sessionId): ?array
+    {
+        return $this->finalization->getForStudent($sessionId, $studentId);
     }
 }

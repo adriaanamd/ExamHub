@@ -52,6 +52,8 @@ $estimator = new class implements AbilityEstimatorPort {
 $next = new AdaptiveNextItemService($repository, new AdaptiveSessionDeliveryService($repository), new MaximumInformationSelector(), new RandomizedInformationSelector(), new ContentQuotaFeasibility());
 $finalization = new AdaptiveFinalizationService($repository, new class implements AdaptiveFinalizationRepository {
     public function finalize(string $sessionId, string $studentId, string $stoppingReason, array $result): array { return ['status' => 'finalized', 'result' => $result + ['stoppingReason' => $stoppingReason]]; }
+    public function releaseImmediately(string $sessionId, string $studentId): bool { return false; }
+    public function getForStudent(string $sessionId, string $studentId): ?array { return null; }
 }, new AdaptiveResultScorer());
 $progress = new AdaptiveSessionProgressService($repository, $next, $finalization, static fn (): int => 1);
 $controller = new AdaptiveSessionController($progress, new AdaptiveResponseService($repository, new ExactAnswerScorer(), $estimator));

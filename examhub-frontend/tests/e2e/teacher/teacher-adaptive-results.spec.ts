@@ -43,6 +43,12 @@ test('teacher can inspect de-identified adaptive outcomes and construct ability 
       warnings: [],
     }),
   }));
+  let releasedCount = -1;
+  await page.route('**/api/exams/exam-1/adaptive-results/release', async route => {
+    expect(route.request().method()).toBe('POST');
+    releasedCount = 2;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ releasedCount }) });
+  });
 
   await page.goto('/teacher/analytics', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Adaptive examination results' })).toBeVisible();
@@ -51,6 +57,9 @@ test('teacher can inspect de-identified adaptive outcomes and construct ability 
   await expect(page.getByText(/sample SD 0\.42/)).toBeVisible();
   await expect(page.getByText('precision', { exact: true })).toBeVisible();
   await expect(page.getByText('time limit', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Release completed results' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '2 completed adaptive results released to students.' })).toBeVisible();
+  await expect.poll(() => releasedCount).toBe(2);
   await expect(page.getByLabel('1 valid results in construct ability range 0.00 to < 0.50')).toBeVisible();
   await expect(page.getByText('student-1', { exact: true })).toHaveCount(0);
   await expect(page.getByText(/not IQ scores or automatic academic grades/)).toBeVisible();

@@ -70,4 +70,4 @@ if ($failures !== []) {
     exit(1);
 }
 
-fwrite(STDOUT, "Microservice route parity tests passed across all 62 service routes (+1 gateway health = 63).\n");
+fwrite(STDOUT, "Microservice route parity tests passed across all 63 service routes (+1 gateway health = 64).\n");

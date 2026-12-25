@@ -54,6 +54,7 @@ The teacher selects an existing examination and an owner-accessible construct/ru
 | Exposure | Maximum administrations per item within the configured exposure window |
 | Prior | Normal-prior mean and standard deviation for initial EAP/MAP estimation |
 | Scale | Linear score transformation slope and intercept; uncertainty is transformed by absolute slope |
+| Result release | `teacher_approval` (default) or `immediate` after valid completion |
 | Pilot | Explicitly permits provisional items for controlled pilots; production publication requires eligible calibration |
 | Exhaustion | `complete` or `invalidate` when no valid item remains |
 | Randomesque pool | `randomesqueTopK`, clamped to 1 through 20 |
@@ -88,7 +89,7 @@ Progress reports the number already administered. It does not promise a fixed re
 
 Assessment stops when precision is reached after minimum length and content requirements, the maximum length is reached, the deadline expires, or the eligible bank is exhausted. Classification stopping is supported when the configured ability threshold and uncertainty policy are present. Every finalized result stores its stopping reason. A maximum-length result with unmet precision remains marked as precision not met.
 
-The current session flow defaults to teacher approval before returning final result details to a student. Do not treat a completed session as proof that the result has been released. The teacher-facing adaptive report is the supported review surface. Result-release configuration and a dedicated teacher approval action should be verified against the deployed version before enabling student result release.
+The current session flow defaults to teacher approval before returning final result details to a student. A teacher can release completed valid results for an owned exam from the adaptive results panel; the release timestamp and approving actor are persisted. The `immediate` policy records release at finalization. Invalidated sessions are never released to students. A completed session can be safely requested again after refresh and returns the result only when the persisted release state allows it.
 
 ## Statistical assumptions and limits
 

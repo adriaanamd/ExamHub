@@ -13,7 +13,7 @@ ExamHub is a containerized online examination platform refactored into a **domai
   - `services/integrity/` — Integrity & Audit (`Modules/{Violations,Logging,AdminAudit}`)
   - `packages/shared-kernel/` — Shared technical primitives (`Config`, `Database`, `Security`, `Http`, `Events`, `Runtime`)
   - `packages/contracts/` — Canonical route catalog (`GatewayRouteCatalog`) and inter-service client adapters
-  - `database/` — Preserved MySQL/MariaDB schemas, migrations (`app_001..025`, `logs_001..007`), and stored routines
+  - `database/` — Preserved MySQL/MariaDB schemas, migrations (`app_001..029`, `logs_001..007`), and stored routines
   - `scripts/` — Database bootstrap, log retention, seed, encryption repair, and calibration worker CLI scripts
   - `infrastructure/` — Environment templates, IBM Cloud blueprint, and XAMPP local stack launcher
   - `tests/` — Architecture boundary, gateway parity, security, resilience, MariaDB compatibility, and live E2E suites

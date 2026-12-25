@@ -48,4 +48,32 @@ final class RoutineAdaptiveFinalizationRepository implements AdaptiveFinalizatio
             'precisionMet' => (int) ($row['precision_met'] ?? 0) === 1,
         ]];
     }
+
+    public function releaseImmediately(string $sessionId, string $studentId): bool
+    {
+        $row = $this->gateway->call('sp_adaptive_result_release_immediately_for_student', [$sessionId, $studentId])[0] ?? [];
+        return (int) ($row['resultReleased'] ?? 0) === 1;
+    }
+
+    public function getForStudent(string $sessionId, string $studentId): ?array
+    {
+        $row = $this->gateway->call('sp_adaptive_result_get_for_student', [$sessionId, $studentId])[0] ?? null;
+        if (!is_array($row)) {
+            return null;
+        }
+        return [
+            'completionStatus' => (string) ($row['completionStatus'] ?? ''),
+            'stoppingReason' => (string) ($row['stoppingReason'] ?? ''),
+            'administeredCount' => (int) ($row['administeredCount'] ?? 0),
+            'correctCount' => (int) ($row['correctCount'] ?? 0),
+            'rawPercentage' => $row['rawPercentage'] === null ? null : (float) $row['rawPercentage'],
+            'ability' => (float) ($row['ability'] ?? 0.0),
+            'posteriorVariance' => (float) ($row['posteriorVariance'] ?? 0.0),
+            'abilityStandardError' => (float) ($row['abilityStandardError'] ?? 0.0),
+            'scaledScore' => (float) ($row['scaledScore'] ?? 0.0),
+            'scaledStandardError' => (float) ($row['scaledStandardError'] ?? 0.0),
+            'precisionMet' => (int) ($row['precisionMet'] ?? 0) === 1,
+            'resultReleased' => (int) ($row['resultReleased'] ?? 0) === 1,
+        ];
+    }
 }

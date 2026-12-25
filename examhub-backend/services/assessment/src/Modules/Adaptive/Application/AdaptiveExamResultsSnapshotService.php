@@ -58,4 +58,22 @@ final class AdaptiveExamResultsSnapshotService
             'sessions' => $sessions,
         ];
     }
+
+    /** @param array<string, mixed> $user @return array{releasedCount: int} */
+    public function releaseForOwner(array $user, string $examId): array
+    {
+        $role = (string) ($user['role'] ?? '');
+        $userId = trim((string) ($user['id'] ?? ''));
+        if (!in_array($role, ['teacher', 'admin'], true) || $userId === '' || trim($examId) === '') {
+            throw new ApiException(403, 'Adaptive result release requires an authorized examination owner.');
+        }
+        $result = $this->repository->releaseCompletedResultsForOwner($examId, $userId, $role);
+        if ($result['outcome'] === 'not_found') {
+            throw new ApiException(404, 'Adaptive examination results were not found for this owner.');
+        }
+        if ($result['outcome'] !== 'released') {
+            throw new ApiException(422, 'Adaptive result release request is invalid.');
+        }
+        return ['releasedCount' => $result['releasedCount']];
+    }
 }

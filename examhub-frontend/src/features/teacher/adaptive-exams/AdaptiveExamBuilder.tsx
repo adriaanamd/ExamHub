@@ -21,13 +21,14 @@ type FormState = {
   excludedItemIds: string;
   pilotMode: boolean;
   exhaustionPolicy: 'complete' | 'invalidate';
+  resultReleasePolicy: 'teacher_approval' | 'immediate';
 };
 
 const defaultForm: FormState = {
   strategy: 'max_information', estimator: 'eap', minimumLength: '10', maximumLength: '30',
   precisionTarget: '0.3', durationMinutes: '60', maximumExposure: '100', priorMean: '0',
   priorStandardDeviation: '1', scaleSlope: '10', scaleIntercept: '50', randomesqueTopK: '5',
-  topicQuotas: '{}', mandatoryItemIds: '', excludedItemIds: '', pilotMode: false, exhaustionPolicy: 'invalidate',
+  topicQuotas: '{}', mandatoryItemIds: '', excludedItemIds: '', pilotMode: false, exhaustionPolicy: 'invalidate', resultReleasePolicy: 'teacher_approval',
 };
 
 function readForm(configuration: Record<string, unknown>): FormState {
@@ -51,6 +52,7 @@ function readForm(configuration: Record<string, unknown>): FormState {
     excludedItemIds: Array.isArray(configuration.excludedItemIds) ? configuration.excludedItemIds.join(', ') : '',
     pilotMode: configuration.pilotMode === true,
     exhaustionPolicy: configuration.exhaustionPolicy === 'complete' ? 'complete' : 'invalidate',
+    resultReleasePolicy: configuration.resultReleasePolicy === 'immediate' ? 'immediate' : 'teacher_approval',
   };
 }
 
@@ -145,6 +147,7 @@ export function AdaptiveExamBuilder() {
       excludedItemIds: listInput(form.excludedItemIds),
       pilotMode: form.pilotMode,
       exhaustionPolicy: form.exhaustionPolicy,
+      resultReleasePolicy: form.resultReleasePolicy,
     };
   };
 
@@ -245,7 +248,7 @@ export function AdaptiveExamBuilder() {
               <Field label="Mandatory item ids (comma separated)"><textarea aria-label="Mandatory item ids" className="min-h-32 w-full rounded-lg border border-gray-300 bg-white p-3 text-sm" value={form.mandatoryItemIds} onChange={event => update('mandatoryItemIds', event.target.value)} /></Field>
               <Field label="Excluded item ids (comma separated)"><textarea aria-label="Excluded item ids" className="min-h-32 w-full rounded-lg border border-gray-300 bg-white p-3 text-sm" value={form.excludedItemIds} onChange={event => update('excludedItemIds', event.target.value)} /></Field>
             </div>
-            <div className="flex flex-wrap items-center gap-5 text-sm text-gray-700"><label className="flex items-center gap-2"><input type="checkbox" checked={form.pilotMode} onChange={event => update('pilotMode', event.target.checked)} />Pilot mode permits provisional items</label><label className="flex items-center gap-2">Item bank exhaustion<select aria-label="Item bank exhaustion policy" className="ml-2 h-9 rounded-lg border border-gray-300 bg-white px-2" value={form.exhaustionPolicy} onChange={event => update('exhaustionPolicy', event.target.value as FormState['exhaustionPolicy'])}><option value="invalidate">Invalidate session</option><option value="complete">Complete if minimum coverage is met</option></select></label></div>
+            <div className="flex flex-wrap items-center gap-5 text-sm text-gray-700"><label className="flex items-center gap-2"><input type="checkbox" checked={form.pilotMode} onChange={event => update('pilotMode', event.target.checked)} />Pilot mode permits provisional items</label><label className="flex items-center gap-2">Item bank exhaustion<select aria-label="Item bank exhaustion policy" className="ml-2 h-9 rounded-lg border border-gray-300 bg-white px-2" value={form.exhaustionPolicy} onChange={event => update('exhaustionPolicy', event.target.value as FormState['exhaustionPolicy'])}><option value="invalidate">Invalidate session</option><option value="complete">Complete if minimum coverage is met</option></select></label><label className="flex items-center gap-2">Student result release<select aria-label="Adaptive result release policy" className="ml-2 h-9 rounded-lg border border-gray-300 bg-white px-2" value={form.resultReleasePolicy} onChange={event => update('resultReleasePolicy', event.target.value as FormState['resultReleasePolicy'])}><option value="teacher_approval">Teacher approval</option><option value="immediate">Immediately after completion</option></select></label></div>
           </section>
 
           <div className="flex flex-wrap items-center gap-3"><button type="button" className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800" disabled={busy || !examId || !constructId || !calibrationRunId} onClick={() => runAction(async () => { await saveDraft(); })}><Save className="h-4 w-4" />Save draft</button><button type="button" className="inline-flex items-center gap-2 rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50" disabled={busy || !examId || !constructId || !calibrationRunId} onClick={publish}><Send className="h-4 w-4" />Save and publish</button>{saved && <span className="text-sm text-gray-500">Current configuration: {saved.status}{selectedExam ? ` · ${selectedExam.title}` : ''}</span>}</div>

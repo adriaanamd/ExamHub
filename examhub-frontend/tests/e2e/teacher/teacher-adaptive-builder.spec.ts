@@ -19,6 +19,7 @@ test('teacher configures an adaptive exam and sees publication feasibility', asy
     expect(body.constructId).toBe('construct-1');
     expect(body.calibrationRunId).toBe('run-1');
     expect(body.abilityEstimator).toBe('eap');
+    expect(body.resultReleasePolicy).toBe('immediate');
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ examId: 'exam-1', constructId: body.constructId, calibrationRunId: body.calibrationRunId, status: 'draft', configuration: body }) });
   });
   await page.route('**/api/exams/exam-1/adaptive-config/publish', route => route.fulfill({
@@ -33,6 +34,7 @@ test('teacher configures an adaptive exam and sees publication feasibility', asy
   await page.getByLabel('Minimum items').fill('5');
   await page.getByLabel('Maximum items').fill('12');
   await page.getByLabel('Item selection strategy').selectOption('randomesque');
+  await page.getByLabel('Adaptive result release policy').selectOption('immediate');
   await page.getByLabel('Topic quotas JSON').fill('{"Logic":{"minimum":2,"maximum":6}}');
   await page.getByRole('button', { name: 'Save and publish' }).click();
 

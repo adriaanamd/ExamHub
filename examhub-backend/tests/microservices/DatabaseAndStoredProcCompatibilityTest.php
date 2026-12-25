@@ -319,6 +319,7 @@ foreach ($input['itemIds'] as $itemId) {
         'itemId' => $itemId, 'difficulty' => 0.25, 'discrimination' => 1.0, 'guessing' => 0.0,
         'difficultyStandardError' => 0.2, 'discriminationStandardError' => null,
         'guessingStandardError' => null, 'validResponseCount' => 2, 'status' => 'provisional',
+        'fitStatistics' => ['standardizedResidualMean' => 0.125, 'standardizedResidualRms' => 0.75],
     ];
 }
 echo json_encode([
@@ -358,7 +359,8 @@ PHP);
         || (int) $workerPayloadCheck->fetchColumn() !== 0
         || !is_array($mappedWorkerResult['run']['diagnostics'] ?? null)
         || !is_array($mappedWorkerResult['items'][0]['parameterUncertainty'] ?? null)
-        || !is_array($mappedWorkerResult['items'][0]['fitStatistics'] ?? null)) {
+        || !is_array($mappedWorkerResult['items'][0]['fitStatistics'] ?? null)
+        || abs((float) ($mappedWorkerResult['items'][0]['fitStatistics']['standardizedResidualRms'] ?? 0.0) - 0.75) > 1e-12) {
         $failures[] = 'PHP worker result and terminal lifecycle did not persist against MariaDB: '
             . json_encode(['processed' => $processedCalibration, 'stored' => $workerResult], JSON_THROW_ON_ERROR);
     }
@@ -666,14 +668,43 @@ PHP);
         new RoutineAdaptiveFinalizationRepository($appGateway),
         new AdaptiveResultScorer(),
     );
+    $appPdo->prepare(
+        "UPDATE adaptive_exam_sessions SET configuration_json = JSON_SET(configuration_json, '$.resultReleasePolicy', 'immediate') WHERE id = ?"
+    )->execute([$adaptiveSessionId]);
     $finalAdaptiveResult = $adaptiveFinalizer->finalize((string) $studentUser['id'], $adaptiveSessionId, [
         'stop' => true, 'valid' => true, 'reason' => 'maximum_length', 'precisionMet' => false,
     ]);
     if (($finalAdaptiveResult['status'] ?? '') !== 'finalized'
         || ($finalAdaptiveResult['result']['completionStatus'] ?? '') !== 'completed'
         || ($finalAdaptiveResult['result']['stoppingReason'] ?? '') !== 'maximum_length'
-        || ($finalAdaptiveResult['result']['precisionMet'] ?? true) !== false) {
+        || ($finalAdaptiveResult['result']['precisionMet'] ?? true) !== false
+        || ($finalAdaptiveResult['resultReleased'] ?? false) !== true) {
         $failures[] = 'Adaptive finalization did not preserve the bounded stopping reason and precision status.';
+    }
+    $releaseAdaptiveResults = $assessment['router']->dispatch(
+        new Request('POST', "/exams/{$examId}/adaptive-results/release", [], []),
+        static fn (): array => $teacherUser,
+    );
+    $releasedAdaptiveResult = (new RoutineAdaptiveFinalizationRepository($appGateway))->getForStudent(
+        $adaptiveSessionId,
+        (string) $studentUser['id'],
+    );
+    $studentRecoveredResult = $assessment['router']->dispatch(
+        new Request('GET', "/adaptive-sessions/{$adaptiveSessionId}/next", [], []),
+        static fn (): array => $studentUser,
+    );
+    $unauthorizedAdaptiveRelease = $assessment['router']->dispatch(
+        new Request('POST', "/exams/{$examId}/adaptive-results/release", [], []),
+        static fn (): array => ['id' => '10000000-0000-4000-8000-000000000099', 'role' => 'teacher'],
+    );
+    if ($releaseAdaptiveResults['status'] !== 200
+        || ($releaseAdaptiveResults['data']['releasedCount'] ?? 0) !== 1
+        || ($releasedAdaptiveResult['resultReleased'] ?? false) !== true
+        || $studentRecoveredResult['status'] !== 200
+        || ($studentRecoveredResult['data']['resultReleased'] ?? false) !== true
+        || ($studentRecoveredResult['data']['result']['stoppingReason'] ?? '') !== 'maximum_length'
+        || $unauthorizedAdaptiveRelease['status'] !== 404) {
+        $failures[] = 'Immediate result release, teacher approval, owner authorization, or student recovery failed.';
     }
     if ($adaptiveFinalizer->finalize((string) $studentUser['id'], $adaptiveSessionId, [
         'stop' => true, 'valid' => true, 'reason' => 'maximum_length', 'precisionMet' => false,

@@ -1,6 +1,6 @@
 # API Gateway Routing Matrix & Compatibility Analysis
 
-## Complete Public Endpoint Routing Table (62 Public Routes)
+## Complete Public Endpoint Routing Table (64 Public Routes)
 
 | Method | Public Path | Target Service | Auth / Roles | Gateway Routing Rule |
 | --- | --- | --- | --- | --- |
@@ -43,6 +43,7 @@
 | `POST` | `/api/adaptive-sessions/start` | **Assessment** | `student` | Prefix `/api/adaptive-sessions` |
 | `GET` | `/api/adaptive-sessions/{id}/next` | **Assessment** | `student` | Prefix `/api/adaptive-sessions` |
 | `POST` | `/api/adaptive-sessions/{id}/responses` | **Assessment** | `student` | Prefix `/api/adaptive-sessions` |
+| `POST` | `/api/exams/{id}/adaptive-results/release` | **Assessment** | `admin, teacher` | Prefix `/api/exams` |
 | `GET` | `/api/admin/exams` | **Analytics** | `admin` | Exact/prefix `/api/admin/exams` |
 | `GET` | `/api/admin/results` | **Analytics** | `admin` | Exact/prefix `/api/admin/results` |
 | `GET` | `/api/reports/exam-performance` | **Analytics** | `admin, teacher` | Prefix `/api/reports` |

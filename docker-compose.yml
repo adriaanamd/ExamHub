@@ -66,6 +66,7 @@ services:
       - ./examhub-backend/database/app_026_psychometric_calibration_lifecycle.sql:/docker-entrypoint-initdb.d/33-app_026_psychometric_calibration_lifecycle.sql:ro
       - ./examhub-backend/database/app_027_psychometric_lifecycle_read_models.sql:/docker-entrypoint-initdb.d/34-app_027_psychometric_lifecycle_read_models.sql:ro
       - ./examhub-backend/database/app_028_psychometric_retired_item_guard.sql:/docker-entrypoint-initdb.d/35-app_028_psychometric_retired_item_guard.sql:ro
+      - ./examhub-backend/database/app_029_adaptive_result_release.sql:/docker-entrypoint-initdb.d/36-app_029_adaptive_result_release.sql:ro
     networks:
       - examhub_internal
     healthcheck:

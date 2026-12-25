@@ -57,8 +57,17 @@ $draft = $service->saveDraft($user, 'exam-1', [
     'minimumLength' => 1, 'maximumLength' => 2, 'durationSeconds' => 120,
     'topicQuotas' => ['Algebra' => ['minimum' => 1, 'maximum' => 2]],
 ]);
-if ($draft['status'] !== 'draft' || ($configRepository->saved['configuration']['abilityEstimator'] ?? '') !== 'eap') {
+if ($draft['status'] !== 'draft' || ($configRepository->saved['configuration']['abilityEstimator'] ?? '') !== 'eap'
+    || ($configRepository->saved['configuration']['resultReleasePolicy'] ?? '') !== 'teacher_approval') {
     fwrite(STDERR, "Adaptive exam draft did not retain its default estimator and validated configuration.\n");
+    exit(1);
+}
+$service->saveDraft($user, 'exam-1', [
+    'constructId' => 'construct-1', 'calibrationRunId' => 'run-1',
+    'minimumLength' => 1, 'maximumLength' => 2, 'resultReleasePolicy' => 'immediate',
+]);
+if (($configRepository->saved['configuration']['resultReleasePolicy'] ?? '') !== 'immediate') {
+    fwrite(STDERR, "Adaptive result release policy was not saved.\n");
     exit(1);
 }
 $published = $service->publish($user, 'exam-1');

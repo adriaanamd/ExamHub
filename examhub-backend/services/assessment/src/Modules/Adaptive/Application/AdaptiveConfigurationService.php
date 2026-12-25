@@ -51,6 +51,7 @@ final class AdaptiveConfigurationService
             scaleSlope: (float) ($input['scaleSlope'] ?? 1.0),
             scaleIntercept: (float) ($input['scaleIntercept'] ?? 0.0),
             pilotMode: ($input['pilotMode'] ?? false) === true,
+            resultReleasePolicy: (string) ($input['resultReleasePolicy'] ?? 'teacher_approval'),
             );
         } catch (\InvalidArgumentException $exception) {
             throw new ApiException(422, $exception->getMessage());
@@ -75,6 +76,7 @@ final class AdaptiveConfigurationService
             'scaleSlope' => $configuration->scaleSlope,
             'scaleIntercept' => $configuration->scaleIntercept,
             'pilotMode' => $configuration->pilotMode,
+            'resultReleasePolicy' => $configuration->resultReleasePolicy,
             'exhaustionPolicy' => $exhaustionPolicy,
             'randomesqueTopK' => max(1, min(20, (int) ($input['randomesqueTopK'] ?? 5))),
         ];

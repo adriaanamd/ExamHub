@@ -30,10 +30,24 @@ final class AdaptiveSessionProgressService
         if ($session === null) {
             throw new ApiException(404, 'Adaptive session was not found for this student.');
         }
-        if (($session['state'] ?? '') !== 'active') {
-            throw new ApiException(409, 'Adaptive session is not active.');
-        }
         $configuration = is_array($session['configuration'] ?? null) ? $session['configuration'] : [];
+        if (($session['state'] ?? '') !== 'active') {
+            if (!in_array($session['state'] ?? '', ['completed', 'invalidated'], true)) {
+                throw new ApiException(409, 'Adaptive session is not active.');
+            }
+            $result = $this->finalization->resultForStudent($studentId, $sessionId);
+            if ($result === null) {
+                throw new ApiException(409, 'Adaptive session final result is not available.');
+            }
+            $release = (bool) ($result['resultReleased'] ?? false);
+            return [
+                'status' => ($result['completionStatus'] ?? '') === 'invalidated' ? 'invalidated' : 'completed',
+                'sessionId' => $sessionId,
+                'stoppingReason' => (string) ($result['stoppingReason'] ?? ''),
+                'resultReleased' => $release,
+                'result' => $release ? $result : null,
+            ];
+        }
         $history = is_array($session['history'] ?? null) ? $session['history'] : [];
         $administered = count($history);
         $ability = (float) ($session['currentAbility'] ?? NAN);
@@ -87,8 +101,7 @@ final class AdaptiveSessionProgressService
             throw new ApiException(409, 'Adaptive result could not be finalized safely.');
         }
         $result = is_array($stored['result'] ?? null) ? $stored['result'] : [];
-        $releasePolicy = (string) ($configuration['resultReleasePolicy'] ?? 'teacher_approval');
-        $release = $releasePolicy === 'immediate' || ($configuration['releaseResults'] ?? false) === true;
+        $release = (bool) ($stored['resultReleased'] ?? false);
         return [
             'status' => ($result['completionStatus'] ?? '') === 'invalidated' ? 'invalidated' : 'completed',
             'sessionId' => $sessionId,

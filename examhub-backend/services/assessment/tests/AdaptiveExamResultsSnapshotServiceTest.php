@@ -20,6 +20,11 @@ $repository = new class implements AdaptiveExamResultsSnapshotRepository {
             'studentId' => 'private-student-id', 'responses' => [['response' => 'private']],
         ]];
     }
+    public function releaseCompletedResultsForOwner(string $examId, string $userId, string $role): array
+    {
+        $this->calls[] = compact('examId', 'userId', 'role');
+        return ['outcome' => 'released', 'releasedCount' => 2];
+    }
 };
 $service = new AdaptiveExamResultsSnapshotService($repository);
 $snapshot = $service->getForOwner(['id' => 'teacher-1', 'role' => 'teacher'], 'exam-1');
@@ -28,6 +33,12 @@ if (($snapshot['exam']['title'] ?? '') !== 'Adaptive Exam' || count($snapshot['s
     || isset($snapshot['sessions'][0]['studentId']) || isset($snapshot['sessions'][0]['responses'])
     || $repository->calls !== [['examId' => 'exam-1', 'userId' => 'teacher-1', 'role' => 'teacher']]) {
     fwrite(STDERR, "Adaptive owner snapshot exposed private student data or ignored owner scope.\n");
+    exit(1);
+}
+$released = $service->releaseForOwner(['id' => 'teacher-1', 'role' => 'teacher'], 'exam-1');
+if (($released['releasedCount'] ?? 0) !== 2
+    || $repository->calls[1] !== ['examId' => 'exam-1', 'userId' => 'teacher-1', 'role' => 'teacher']) {
+    fwrite(STDERR, "Teacher result release did not preserve examination ownership.\n");
     exit(1);
 }
 

@@ -29,7 +29,9 @@ export function AdaptiveResultsSection() {
   const [report, setReport] = useState<AdaptiveResultsReport | null>(null);
   const [loadingExams, setLoadingExams] = useState(true);
   const [loadingReport, setLoadingReport] = useState(false);
+  const [releaseBusy, setReleaseBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [releaseNotice, setReleaseNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -70,6 +72,21 @@ export function AdaptiveResultsSection() {
   const maxBinCount = Math.max(1, ...bins.map(bin => bin.count));
   const stoppingReasons = Object.entries(report?.results.stoppingReasons ?? {});
 
+  const releaseResults = async () => {
+    if (!examId) return;
+    setReleaseBusy(true);
+    setError(null);
+    setReleaseNotice(null);
+    try {
+      const result = await psychometricApi.releaseAdaptiveResults(examId);
+      setReleaseNotice(`${result.releasedCount} completed adaptive result${result.releasedCount === 1 ? '' : 's'} released to students.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setReleaseBusy(false);
+    }
+  };
+
   return <section className="space-y-4 rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:p-6">
     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="flex items-start gap-3">
@@ -93,6 +110,11 @@ export function AdaptiveResultsSection() {
     {reportBusy ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Loading adaptive results report">
       {Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-24 animate-pulse rounded-xl bg-gray-200" />)}
     </div> : report ? <>
+      {report.sessionCounts.completed > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+        <p className="text-sm text-indigo-950">Completed results follow this exam's release policy. You can release completed, valid results to students now.</p>
+        <button type="button" disabled={releaseBusy} onClick={() => { void releaseResults(); }} className="rounded-lg bg-indigo-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{releaseBusy ? 'Releasing…' : 'Release completed results'}</button>
+        {releaseNotice && <p role="status" className="w-full text-sm text-indigo-900">{releaseNotice}</p>}
+      </div>}
       <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
         <span className="font-medium text-gray-800">{selectedExam?.title ?? report.exam.title}</span>
         <span>· {report.exam.subject}</span>

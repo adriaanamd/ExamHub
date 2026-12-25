@@ -46,7 +46,7 @@ Review an item. The revision hash must match the result returned by the calibrat
 
 Lifecycle `status` accepts `eligible`, `flagged`, or `retired`. Activation and rollback accept an optional `{ "reviewNotes": "..." }`. Activation fails if the run has not converged or no item is eligible. Rollback fails if no previous eligible run exists. Historical run and review events remain available; active-session snapshots are not rewritten.
 
-The classical report returns item-level valid response counts, difficulty, corrected discrimination where defined, distractor selection counts, omission/missing counts, score distribution, reliability, and warnings. Small or degenerate samples can produce `null` values with an explicit warning rather than a fabricated statistic.
+The classical report returns item-level valid response counts, difficulty, corrected discrimination where defined, distractor selection counts, omission/missing counts, score distribution, reliability, and warnings. Small or degenerate samples can produce `null` values with an explicit warning rather than a fabricated statistic. Calibration reads also include item residual summaries, Rasch infit/outfit where applicable, and bounded exploratory local-dependence summaries; see [calibration model limitations](../psychometrics/calibration-models.md).
 
 ## Assessment service: teacher configuration
 
@@ -55,8 +55,9 @@ The classical report returns item-level valid response counts, difficulty, corre
 | `GET` | `/api/exams/{id}/adaptive-config` | Read the current adaptive draft/publication |
 | `PUT` | `/api/exams/{id}/adaptive-config` | Save a validated draft |
 | `POST` | `/api/exams/{id}/adaptive-config/publish` | Run feasibility validation and publish a pinned snapshot |
+| `POST` | `/api/exams/{id}/adaptive-results/release` | Teacher/admin releases completed valid results to students |
 
-The `PUT` body accepts `constructId`, `calibrationRunId`, `selectionStrategy`, `abilityEstimator`, `minimumLength`, `maximumLength`, `precisionTarget`, `durationSeconds`, `topicQuotas`, `mandatoryItemIds`, `excludedItemIds`, `maximumExposure`, `priorMean`, `priorStandardDeviation`, `scaleSlope`, `scaleIntercept`, `pilotMode`, `exhaustionPolicy`, and `randomesqueTopK`.
+The `PUT` body accepts `constructId`, `calibrationRunId`, `selectionStrategy`, `abilityEstimator`, `minimumLength`, `maximumLength`, `precisionTarget`, `durationSeconds`, `topicQuotas`, `mandatoryItemIds`, `excludedItemIds`, `maximumExposure`, `priorMean`, `priorStandardDeviation`, `scaleSlope`, `scaleIntercept`, `pilotMode`, `exhaustionPolicy`, `randomesqueTopK`, and `resultReleasePolicy`. The result release policy accepts `teacher_approval` (default) or `immediate`.
 
 ```json
 {
@@ -78,7 +79,8 @@ The `PUT` body accepts `constructId`, `calibrationRunId`, `selectionStrategy`, `
   "scaleIntercept": 500.0,
   "pilotMode": false,
   "exhaustionPolicy": "invalidate",
-  "randomesqueTopK": 5
+  "randomesqueTopK": 5,
+  "resultReleasePolicy": "teacher_approval"
 }
 ```
 
@@ -105,6 +107,8 @@ Response body:
 The response endpoint returns `202` and `accepted` or `duplicate`. Repeating the current item request returns the same active item. An item already answered, a stale item ID, or a response submitted by a different student is rejected. The client cannot supply a next item, score, ability estimate, or stopping reason.
 
 The student item representation omits answer keys, item parameters, selection scores, and future items. Completion reports include a result only when the session's release policy allows it; the current default is teacher approval. Teachers can inspect aggregate adaptive reports through the Analytics endpoint above.
+
+The teacher release route returns `{ "releasedCount": n }` and affects completed valid results for the owned exam. Repeated release is safe. A student resuming a completed session can retrieve a result only after its persisted `resultReleased` state is true. Invalidated sessions do not release result details.
 
 ## Related documentation
 

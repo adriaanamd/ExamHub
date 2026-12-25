@@ -21,4 +21,13 @@ final class AdaptiveExamResultsSnapshotController
             'role' => (string) ($request->body['role'] ?? ''),
         ], (string) ($params['id'] ?? ''))];
     }
+
+    /** @param array<string, string> $params @param array<string, mixed> $user @return array{status: int, data: array<string, int>} */
+    public function releaseForOwner(array $params, array $user): array
+    {
+        return ['status' => 200, 'data' => $this->service->releaseForOwner(
+            $user,
+            (string) ($params['id'] ?? ''),
+        )];
+    }
 }

@@ -18,6 +18,7 @@
 | `psychometric_item_review_events`, `psychometric_calibration_lifecycle_events` | `examhub` | **Analytics & Reporting** | None | Analytics only; append-only teacher/admin review and activation history |
 | `adaptive_exam_configurations` | `examhub` | **Assessment Management** | Analytics (owner-scoped result reporting) | Assessment only; publication pins question content |
 | `adaptive_exam_sessions`, `adaptive_session_responses` | `examhub` | **Assessment Management** | Analytics (de-identified result projection) | Assessment only; each session retains its published question snapshot |
+| `adaptive_exam_results` | `examhub` | **Assessment Management** | Analytics (owner-scoped de-identified reporting) | Assessment only; result release timestamps and teacher approval actor are persisted with the final result |
 | `adaptive_item_exposure`, `adaptive_item_exposure_reservations`, `adaptive_session_eligible_items` | `examhub` | **Assessment Management** | None | Assessment only; transactional reservations enforce exposure limits |
 | `request_logs` | `examhub_logs` | **Integrity & Audit** | None | Integrity only |
 | `audit_logs` | `examhub_logs` | **Integrity & Audit** | None | Integrity only |

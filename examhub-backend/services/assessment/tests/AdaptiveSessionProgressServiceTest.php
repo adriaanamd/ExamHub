@@ -29,6 +29,14 @@ $finalizationRepository = new class implements AdaptiveFinalizationRepository {
         $this->calls[] = compact('sessionId', 'studentId', 'stoppingReason', 'result');
         return ['status' => 'finalized', 'result' => $result + ['stoppingReason' => $stoppingReason]];
     }
+    public function releaseImmediately(string $sessionId, string $studentId): bool { return false; }
+    public function getForStudent(string $sessionId, string $studentId): ?array
+    {
+        return ['completionStatus' => 'completed', 'stoppingReason' => 'maximum_length', 'resultReleased' => true,
+            'administeredCount' => 2, 'correctCount' => 1, 'rawPercentage' => 50.0, 'ability' => 0.25,
+            'posteriorVariance' => 0.5, 'abilityStandardError' => sqrt(0.5), 'scaledScore' => 52.5,
+            'scaledStandardError' => 7.071, 'precisionMet' => false];
+    }
 };
 $nextItem = new AdaptiveNextItemService($repository, new AdaptiveSessionDeliveryService($repository), new MaximumInformationSelector(), new RandomizedInformationSelector(), new ContentQuotaFeasibility());
 $finalizer = new AdaptiveFinalizationService($repository, $finalizationRepository, new AdaptiveResultScorer());
@@ -46,6 +54,17 @@ $maximum = $progress->next('student-1', 'session-1');
 if (($maximum['stoppingReason'] ?? '') !== 'maximum_length' || ($maximum['resultReleased'] ?? true) !== false
     || $maximum['result'] !== null || ($finalizationRepository->calls[0]['result']['precisionMet'] ?? true) !== false) {
     fwrite(STDERR, "Maximum-length stopping was not finalized separately from precision or teacher result release.\n");
+    exit(1);
+}
+$repository->session = [
+    'sessionId' => 'session-1', 'studentId' => 'student-1', 'state' => 'completed', 'history' => [],
+    'bankItems' => [], 'currentAbility' => 0.25, 'posteriorVariance' => 0.5,
+    'configuration' => ['minimumLength' => 2, 'maximumLength' => 2],
+];
+$recoveredResult = $progress->next('student-1', 'session-1');
+if (($recoveredResult['resultReleased'] ?? false) !== true
+    || ($recoveredResult['result']['stoppingReason'] ?? '') !== 'maximum_length') {
+    fwrite(STDERR, "A completed adaptive result could not be recovered after a network interruption.\n");
     exit(1);
 }
 

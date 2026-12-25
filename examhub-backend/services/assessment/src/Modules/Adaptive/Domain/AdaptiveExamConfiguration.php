@@ -29,6 +29,7 @@ final class AdaptiveExamConfiguration
         public readonly float $scaleSlope = 1.0,
         public readonly float $scaleIntercept = 0.0,
         public readonly bool $pilotMode = false,
+        public readonly string $resultReleasePolicy = 'teacher_approval',
     ) {
         if ($examId === '' || $constructId === ''
             || !in_array($selectionStrategy, ['max_information', 'randomesque', 'posterior_weighted'], true)
@@ -37,7 +38,8 @@ final class AdaptiveExamConfiguration
             || !is_finite($precisionTarget) || $precisionTarget <= 0.0
             || $durationSeconds < 1 || $maximumExposure < 1
             || !is_finite($priorMean) || !is_finite($priorStandardDeviation) || $priorStandardDeviation <= 0.0
-            || !is_finite($scaleSlope) || $scaleSlope == 0.0 || !is_finite($scaleIntercept)) {
+            || !is_finite($scaleSlope) || $scaleSlope == 0.0 || !is_finite($scaleIntercept)
+            || !in_array($resultReleasePolicy, ['teacher_approval', 'immediate'], true)) {
             throw new \InvalidArgumentException('Adaptive examination configuration is invalid.');
         }
         foreach ($topicQuotas as $topic => $quota) {
