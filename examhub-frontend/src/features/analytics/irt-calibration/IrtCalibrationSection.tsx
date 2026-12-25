@@ -16,6 +16,8 @@ const modelOptions: ReadonlyArray<{ value: CalibrationModel; label: string; mini
   { value: '3pl', label: 'Three parameter / 3PL', minimumSampleSize: 1000 },
 ];
 
+type ItemReviewStatus = 'eligible' | 'flagged' | 'retired';
+
 function metric(value: number | null | undefined) {
   return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(3) : '—';
 }
@@ -25,17 +27,21 @@ function CalibrationItemTable({
   model,
   selectedItemId,
   onSelect,
+  onReview,
+  reviewingItemId,
 }: {
   items: CalibratedItemSummary[];
   model: CalibrationModel;
   selectedItemId: string;
   onSelect: (itemId: string) => void;
+  onReview: (item: CalibratedItemSummary, status: ItemReviewStatus) => void;
+  reviewingItemId: string;
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-      <table className="min-w-[760px] w-full text-left text-sm">
+      <table className="min-w-[900px] w-full text-left text-sm">
         <thead className="bg-gray-100 text-xs uppercase tracking-wide text-gray-500">
-          <tr><th className="px-3 py-2">Item</th><th className="px-3 py-2">Difficulty b</th><th className="px-3 py-2">Discrimination a</th><th className="px-3 py-2">Guessing c</th><th className="px-3 py-2">n</th><th className="px-3 py-2">Lifecycle</th></tr>
+          <tr><th className="px-3 py-2">Item</th><th className="px-3 py-2">Difficulty b</th><th className="px-3 py-2">Discrimination a</th><th className="px-3 py-2">Guessing c</th><th className="px-3 py-2">n</th><th className="px-3 py-2">Lifecycle</th><th className="px-3 py-2">Review action</th></tr>
         </thead>
         <tbody>
           {items.map(item => (
@@ -45,7 +51,16 @@ function CalibrationItemTable({
               <td className="px-3 py-2">{model === 'rasch' ? '1.000 (fixed)' : <>{metric(item.discrimination)} <span className="text-xs text-gray-500">± {metric(item.discriminationStandardError)}</span></>}</td>
               <td className="px-3 py-2">{model === '3pl' ? <>{metric(item.guessing)} <span className="text-xs text-gray-500">± {metric(item.guessingStandardError)}</span></> : '0 (fixed)'}</td>
               <td className="px-3 py-2">{item.validResponseCount}</td>
-              <td className="px-3 py-2"><span className={`rounded-full px-2 py-1 text-xs font-medium ${item.eligibility === 'flagged' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'}`}>{item.eligibility}</span></td>
+              <td className="px-3 py-2"><span className={`rounded-full px-2 py-1 text-xs font-medium ${item.eligibility === 'flagged' ? 'bg-amber-100 text-amber-800' : item.eligibility === 'eligible' ? 'bg-emerald-100 text-emerald-800' : item.eligibility === 'retired' ? 'bg-gray-200 text-gray-600' : 'bg-gray-100 text-gray-700'}`}>{item.eligibility}</span></td>
+              <td className="px-3 py-2">
+                {item.eligibility === 'retired' ? <span className="text-xs text-gray-500">Retired</span> : item.eligibility === 'eligible' ? <span className="text-xs text-emerald-800">Approved for CAT</span> : (
+                  <div className="flex flex-wrap gap-1">
+                    <button type="button" aria-label={`Approve ${item.itemId} for CAT`} disabled={reviewingItemId === item.itemId} onClick={() => onReview(item, 'eligible')} className="rounded-md bg-emerald-700 px-2 py-1 text-xs font-medium text-white disabled:opacity-50">Approve</button>
+                    <button type="button" aria-label={`Flag ${item.itemId}`} disabled={reviewingItemId === item.itemId} onClick={() => onReview(item, 'flagged')} className="rounded-md border border-amber-300 px-2 py-1 text-xs font-medium text-amber-900 disabled:opacity-50">Flag</button>
+                    <button type="button" aria-label={`Retire ${item.itemId}`} disabled={reviewingItemId === item.itemId} onClick={() => onReview(item, 'retired')} className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 disabled:opacity-50">Retire</button>
+                  </div>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -71,6 +86,10 @@ export function IrtCalibrationSection() {
   const [displayName, setDisplayName] = useState('');
   const [subject, setSubject] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [reviewNotes, setReviewNotes] = useState('');
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const [reviewingItemId, setReviewingItemId] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -141,6 +160,8 @@ export function IrtCalibrationSection() {
     setItems([]);
     setSelectedItemId('');
     setError(null);
+    setNotice(null);
+    setReviewConfirmed(false);
     try {
       const nextRun = await psychometricApi.enqueueCalibration(constructId, examId, model);
       setRun(nextRun);
@@ -152,6 +173,67 @@ export function IrtCalibrationSection() {
     }
   };
 
+  const reviewItem = async (item: CalibratedItemSummary, status: ItemReviewStatus) => {
+    if (!runId) return;
+    setReviewingItemId(item.itemId);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await psychometricApi.reviewCalibrationItem(runId, item.itemId, {
+        revisionSha256: item.revisionSha256,
+        status,
+        reviewNotes,
+      });
+      setItems(current => current.map(candidate => candidate.itemId === item.itemId
+        ? { ...candidate, eligibility: status, lifecycleStatus: status === 'eligible' ? 'calibrated' : status }
+        : candidate));
+      setNotice(status === 'eligible' ? `${item.itemId} is approved for production CAT.` : `${item.itemId} was marked ${status}.`);
+      if (status !== 'eligible') setReviewConfirmed(false);
+      if (result.outcome !== 'reviewed') setError('Calibration review did not complete. Refresh the run and try again.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setReviewingItemId('');
+    }
+  };
+
+  const activateRun = async () => {
+    if (!run || !items.some(item => item.eligibility === 'eligible') || !reviewConfirmed) return;
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await psychometricApi.activateCalibration(run.id, { reviewNotes });
+      setConstructs(current => current.map(construct => construct.id === run.constructId
+        ? { ...construct, previousCalibrationRunId: construct.activeCalibrationRunId ?? null, activeCalibrationRunId: run.id, status: 'active' }
+        : construct));
+      setNotice(`Calibration ${result.activeCalibrationRunId ?? run.id} is active for future adaptive examinations.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const rollbackRun = async () => {
+    if (!constructId || !selectedConstruct?.previousCalibrationRunId) return;
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await psychometricApi.rollbackCalibration(constructId, { reviewNotes });
+      setConstructs(current => current.map(construct => construct.id === constructId
+        ? { ...construct, activeCalibrationRunId: result.activeCalibrationRunId ?? null, previousCalibrationRunId: null }
+        : construct));
+      setNotice(`Restored previous calibration ${result.activeCalibrationRunId ?? 'none'} for future sessions.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const selectedConstruct = constructs.find(construct => construct.id === constructId) ?? null;
   const selectedItem = items.find(item => item.itemId === selectedItemId) ?? null;
   const isRunning = run?.status === 'queued' || run?.status === 'running';
   const sampleRequirement = modelOptions.find(option => option.value === model)?.minimumSampleSize ?? 200;
@@ -172,6 +254,12 @@ export function IrtCalibrationSection() {
       </div>
 
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
+      {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</div>}
+
+      {selectedConstruct && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 text-sm">
+        <div><span className="font-medium text-gray-700">Active calibration for future sessions: </span><span className="font-mono text-xs text-gray-700">{selectedConstruct.activeCalibrationRunId ?? 'none'}</span></div>
+        <button type="button" disabled={submitting || !selectedConstruct.previousCalibrationRunId} onClick={() => { void rollbackRun(); }} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 disabled:cursor-not-allowed disabled:opacity-50">Rollback to previous calibration</button>
+      </div>}
 
       <div className="grid gap-3 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
         <label className="text-xs font-medium text-gray-600">Examination
@@ -225,9 +313,16 @@ export function IrtCalibrationSection() {
       </div>}
 
       {items.length > 0 && run && <>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><strong>Provisional calibration.</strong> Convergence alone does not establish model fit. Item estimates remain ineligible for production adaptive exams until diagnostics are reviewed and lifecycle approval is implemented.</div>
-        <CalibrationItemTable items={items} model={run.model} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><strong>Review before production use.</strong> Convergence alone does not establish model fit. Approving an item records your review and enforces sample and uncertainty checks; it does not establish real-world psychometric validity.</div>
+        <CalibrationItemTable items={items} model={run.model} selectedItemId={selectedItemId} onSelect={setSelectedItemId} onReview={(item, status) => { void reviewItem(item, status); }} reviewingItemId={reviewingItemId} />
         {selectedItem && <div className="space-y-2"><h3 className="text-sm font-semibold text-gray-900">Curves for {selectedItem.itemId}</h3><IrtItemCurves item={selectedItem} model={run.model} /></div>}
+        <div className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <label className="text-xs font-medium text-gray-600">Review notes<textarea aria-label="Calibration review notes" maxLength={1000} rows={2} value={reviewNotes} onChange={event => setReviewNotes(event.target.value)} className="mt-1 block w-full rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900" placeholder="Record the diagnostic review and any limitations." /></label>
+          <div className="space-y-2">
+            <label className="flex max-w-xl items-start gap-2 text-xs leading-relaxed text-gray-700"><input aria-label="Confirm calibration review" type="checkbox" checked={reviewConfirmed} onChange={event => setReviewConfirmed(event.target.checked)} className="mt-0.5" />I reviewed the sample sizes, parameter uncertainty, item curves, and fit warnings for this run.</label>
+            <button type="button" disabled={submitting || run.status !== 'converged' || !items.some(item => item.eligibility === 'eligible') || !reviewConfirmed} onClick={() => { void activateRun(); }} className="h-10 w-full rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Activate reviewed items for future CAT</button>
+          </div>
+        </div>
       </>}
     </section>
   );

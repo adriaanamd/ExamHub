@@ -25,11 +25,11 @@ test('teacher creates a construct, calibrates 2PL, and inspects provisional item
     body: JSON.stringify({ exam: { id: 'exam-1', title: 'Logic Midterm', className: 'Discrete Mathematics A', subject: 'Discrete Mathematics' }, sessionCounts: { total: 0, active: 0, completed: 0, invalidated: 0, expired: 0 }, results: { sampleSize: 0, meanRawPercentage: null, meanAbility: null, medianAbility: null, sampleStandardDeviationAbility: null, meanAbilityStandardError: null, meanScaledScore: null, meanScaledStandardError: null, precisionMetCount: 0, precisionRate: null, stoppingReasons: {}, abilityDistribution: { binWidth: 0.25, bins: [] } }, interpretation: '', warnings: [] }),
   }));
 
-  let construct = null as null | { id: string; constructKey: string; displayName: string; subject: string; status: string };
+  let construct = null as null | { id: string; constructKey: string; displayName: string; subject: string; status: string; activeCalibrationRunId: string | null };
   await page.route('**/api/psychometrics/constructs', async route => {
     if (route.request().method() === 'POST') {
       const body = route.request().postDataJSON();
-      construct = { id: 'construct-1', constructKey: body.constructKey, displayName: body.displayName, subject: body.subject, status: 'draft' };
+      construct = { id: 'construct-1', constructKey: body.constructKey, displayName: body.displayName, subject: body.subject, status: 'active', activeCalibrationRunId: 'run-old' };
       await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(construct) });
       return;
     }
@@ -49,6 +49,16 @@ test('teacher creates a construct, calibrates 2PL, and inspects provisional item
       items: [{ itemId: 'q-1', revisionSha256: 'a'.repeat(64), model: '2pl', sampleSize: 520, difficulty: 0.25, discrimination: 1.2, guessing: 0, difficultyStandardError: 0.12, discriminationStandardError: 0.2, guessingStandardError: null, validResponseCount: 520, eligibility: 'provisional' }],
     }),
   }));
+  await page.route('**/api/psychometrics/calibrations/run-1/items/q-1/lifecycle', async route => {
+    const body = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ outcome: 'reviewed', itemId: 'q-1', eligibility: body.status }) });
+  });
+  await page.route('**/api/psychometrics/calibrations/run-1/activate', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ outcome: 'activated', activeCalibrationRunId: 'run-1', previousCalibrationRunId: 'run-old' }) });
+  });
+  await page.route('**/api/psychometrics/constructs/construct-1/calibrations/rollback', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ outcome: 'rolled_back', activeCalibrationRunId: 'run-old', rolledBackCalibrationRunId: 'run-1' }) });
+  });
 
   await page.goto('/teacher/analytics', { waitUntil: 'domcontentloaded' });
   const calibration = page.getByRole('region', { name: 'IRT calibration' });
@@ -65,7 +75,14 @@ test('teacher creates a construct, calibrates 2PL, and inspects provisional item
   await expect.poll(() => queuedModel).toBe('2pl');
   await expect(calibration.getByText('2PL calibration · converged')).toBeVisible();
   await expect(calibration.getByText('520 attempts')).toBeVisible();
-  await expect(calibration.getByText('Provisional calibration.')).toBeVisible();
+  await expect(calibration.getByText('Review before production use.')).toBeVisible();
   await expect(calibration.getByRole('figure', { name: 'Item characteristic curve for q-1' })).toBeVisible();
   await expect(calibration.getByRole('figure', { name: 'Item information curve for q-1' })).toBeVisible();
+  await calibration.getByRole('button', { name: 'Approve q-1 for CAT' }).click();
+  await expect(calibration.getByRole('row', { name: /q-1/ })).toContainText('Approved for CAT');
+  await calibration.getByLabel('Confirm calibration review').check();
+  await calibration.getByRole('button', { name: 'Activate reviewed items for future CAT' }).click();
+  await expect(calibration.getByText(/Active calibration for future sessions: run-1/)).toBeVisible();
+  await calibration.getByRole('button', { name: 'Rollback to previous calibration' }).click();
+  await expect(calibration.getByText(/Active calibration for future sessions: run-old/)).toBeVisible();
 });

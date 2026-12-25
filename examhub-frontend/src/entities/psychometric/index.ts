@@ -7,6 +7,7 @@ export type {
   AdaptiveSessionStart,
   AdaptiveStudentItem,
   CalibrationModel,
+  CalibrationLifecycleResult,
   CalibrationResult,
   CalibratedItemSummary,
   CalibrationRun,

@@ -8,6 +8,7 @@ export interface PsychometricConstruct {
   description?: string | null;
   status: string;
   activeCalibrationRunId?: string | null;
+  previousCalibrationRunId?: string | null;
 }
 
 export interface AdaptiveConfiguration {
@@ -69,6 +70,16 @@ export interface CalibratedItemSummary {
 export interface CalibrationResult {
   run: CalibrationRun;
   items: CalibratedItemSummary[];
+}
+
+export interface CalibrationLifecycleResult {
+  outcome: 'reviewed' | 'activated' | 'already_active' | 'rolled_back' | string;
+  calibrationRunId?: string;
+  itemId?: string;
+  eligibility?: string;
+  activeCalibrationRunId?: string | null;
+  previousCalibrationRunId?: string | null;
+  rolledBackCalibrationRunId?: string | null;
 }
 
 export interface AdaptiveSessionStart {
@@ -163,6 +174,25 @@ export const psychometricApi = {
 
   getCalibration: (runId: string) =>
     request<CalibrationResult>('GET', `/psychometrics/calibrations/${encodeURIComponent(runId)}`, undefined, true),
+
+  reviewCalibrationItem: (runId: string, itemId: string, input: { revisionSha256: string; status: 'eligible' | 'flagged' | 'retired'; reviewNotes?: string }) =>
+    request<CalibrationLifecycleResult>(
+      'PATCH',
+      `/psychometrics/calibrations/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemId)}/lifecycle`,
+      input,
+      true,
+    ),
+
+  activateCalibration: (runId: string, input: { reviewNotes?: string } = {}) =>
+    request<CalibrationLifecycleResult>('POST', `/psychometrics/calibrations/${encodeURIComponent(runId)}/activate`, input, true),
+
+  rollbackCalibration: (constructId: string, input: { reviewNotes?: string } = {}) =>
+    request<CalibrationLifecycleResult>(
+      'POST',
+      `/psychometrics/constructs/${encodeURIComponent(constructId)}/calibrations/rollback`,
+      input,
+      true,
+    ),
 
   getAdaptiveConfiguration: (examId: string) =>
     request<AdaptiveConfiguration>('GET', `/exams/${encodeURIComponent(examId)}/adaptive-config`, undefined, true),
