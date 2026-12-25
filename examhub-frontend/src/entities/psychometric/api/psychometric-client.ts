@@ -31,8 +31,44 @@ export interface CalibrationRun {
   status: 'queued' | 'running' | 'converged' | 'failed' | 'cancelled' | 'rolled_back' | string;
   sampleSize: number;
   iterationCount?: number;
+  logLikelihood?: number | null;
+  convergenceDelta?: number | null;
+  diagnostics?: {
+    converged?: boolean;
+    warnings?: string[];
+    aic?: number;
+    bic?: number;
+    parameterCount?: number;
+    estimationMethod?: string;
+    uncertaintyMethod?: string;
+  } | null;
   failureCode?: string | null;
   failureDetail?: string | null;
+}
+
+export type CalibrationModel = 'rasch' | '2pl' | '3pl';
+
+export interface CalibratedItemSummary {
+  itemId: string;
+  revisionSha256: string;
+  model: CalibrationModel;
+  sampleSize: number;
+  difficulty: number | null;
+  discrimination: number | null;
+  guessing: number | null;
+  difficultyStandardError: number | null;
+  discriminationStandardError: number | null;
+  guessingStandardError: number | null;
+  validResponseCount: number;
+  eligibility: 'provisional' | 'eligible' | 'flagged' | 'retired' | string;
+  lifecycleStatus?: string;
+  parameterUncertainty?: Record<string, number | null> | null;
+  fitStatistics?: Record<string, unknown> | null;
+}
+
+export interface CalibrationResult {
+  run: CalibrationRun;
+  items: CalibratedItemSummary[];
 }
 
 export interface AdaptiveSessionStart {
@@ -122,11 +158,11 @@ export const psychometricApi = {
   createConstruct: (input: Pick<PsychometricConstruct, 'constructKey' | 'displayName' | 'subject' | 'description'>) =>
     request<PsychometricConstruct>('POST', '/psychometrics/constructs', input, true),
 
-  enqueueCalibration: (constructId: string, examId: string, model: 'rasch' = 'rasch') =>
+  enqueueCalibration: (constructId: string, examId: string, model: CalibrationModel = 'rasch') =>
     request<CalibrationRun>('POST', `/psychometrics/constructs/${encodeURIComponent(constructId)}/calibrations`, { examId, model }, true),
 
   getCalibration: (runId: string) =>
-    request<{ run: CalibrationRun; items: unknown[] }>('GET', `/psychometrics/calibrations/${encodeURIComponent(runId)}`, undefined, true),
+    request<CalibrationResult>('GET', `/psychometrics/calibrations/${encodeURIComponent(runId)}`, undefined, true),
 
   getAdaptiveConfiguration: (examId: string) =>
     request<AdaptiveConfiguration>('GET', `/exams/${encodeURIComponent(examId)}/adaptive-config`, undefined, true),

@@ -6,6 +6,9 @@ export type {
   AdaptiveNextResponse,
   AdaptiveSessionStart,
   AdaptiveStudentItem,
+  CalibrationModel,
+  CalibrationResult,
+  CalibratedItemSummary,
   CalibrationRun,
   PsychometricConstruct,
 } from './api/psychometric-client';
