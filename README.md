@@ -47,5 +47,6 @@ npm --prefix examhub-frontend run test:architecture
 - API Routing Matrix: [docs/architecture/api-routing-matrix.md](docs/architecture/api-routing-matrix.md)
 - Psychometric simulation: [docs/psychometrics/simulation.md](docs/psychometrics/simulation.md)
 - CAT benchmark method: [docs/psychometrics/cat-benchmark-method.md](docs/psychometrics/cat-benchmark-method.md)
+- Measured synthetic CAT run: [docs/psychometrics/synthetic-cat-benchmark-2026-12-25.md](docs/psychometrics/synthetic-cat-benchmark-2026-12-25.md)
 - Performance Comparison: [docs/architecture/performance-comparison.md](docs/architecture/performance-comparison.md)
 - Backend & Security Guide: [examhub-backend/README.md](examhub-backend/README.md)
