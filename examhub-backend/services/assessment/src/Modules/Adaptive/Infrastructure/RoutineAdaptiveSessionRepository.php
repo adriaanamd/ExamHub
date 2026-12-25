@@ -104,6 +104,25 @@ final class RoutineAdaptiveSessionRepository implements AdaptiveSessionRepositor
         ]];
     }
 
+    public function claimNextItem(
+        string $sessionId,
+        string $studentId,
+        int $expectedVersion,
+        string $itemId,
+        string $revisionSha256,
+        string $exposureWindow,
+        int $maximumExposure,
+    ): array {
+        $row = $this->gateway->call('sp_adaptive_session_claim_item', [
+            $sessionId, $studentId, $expectedVersion, $itemId, $revisionSha256, $exposureWindow, $maximumExposure,
+        ])[0] ?? [];
+        return [
+            'status' => (string) ($row['status'] ?? 'conflict'),
+            'activeItemId' => isset($row['active_item_id']) ? (string) $row['active_item_id'] : null,
+            'version' => isset($row['version']) ? (int) $row['version'] : null,
+        ];
+    }
+
     /** @return array<string, mixed> */
     private function mapCalibration(array $row): array
     {

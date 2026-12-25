@@ -14,4 +14,15 @@ interface AdaptiveSessionRepository
 
     /** @param array<string, mixed> $response @return array{status: string, response?: array<string, mixed>} */
     public function recordResponse(array $response): array;
+
+    /** @return array{status: string, activeItemId: ?string, version?: int} */
+    public function claimNextItem(
+        string $sessionId,
+        string $studentId,
+        int $expectedVersion,
+        string $itemId,
+        string $revisionSha256,
+        string $exposureWindow,
+        int $maximumExposure,
+    ): array;
 }

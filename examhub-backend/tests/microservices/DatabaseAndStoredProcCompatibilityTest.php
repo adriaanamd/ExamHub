@@ -230,6 +230,26 @@ try {
         $failures[] = 'Adaptive finalization retry was not idempotent.';
     }
 
+    $recoverableSessionId = '10000000-0000-4000-8000-000000000004';
+    $appPdo->prepare('INSERT INTO adaptive_exam_sessions (id, exam_id, student_id, construct_id, calibration_run_id, item_bank_revision_sha256, configuration_json, state, ability_estimator, current_ability, posterior_variance, administered_count, active_item_id, item_sequence_json, content_state_json, exposure_decisions_json, deadline_ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$recoverableSessionId, $examId, $studentUser['id'], $constructId, $calibrationId, str_repeat('c', 64), json_encode(['priorMean' => 0, 'priorStandardDeviation' => 1, 'exposureWindow' => 'default']), 'active', 'eap', 0.0, 1.0, 0, null, '[]', '{}', '[]', gmdate('Y-m-d H:i:s', time() + 3600)]);
+    $claim = $adaptiveRepository->claimNextItem($recoverableSessionId, (string) $studentUser['id'], 0, 'q-1', $itemRevision, 'default', 2);
+    $claimRetry = $adaptiveRepository->claimNextItem($recoverableSessionId, (string) $studentUser['id'], 0, 'different-item', str_repeat('a', 64), 'default', 2);
+    if (($claim['status'] ?? '') !== 'claimed' || ($claimRetry['status'] ?? '') !== 'resumed'
+        || ($claimRetry['activeItemId'] ?? '') !== 'q-1') {
+        $failures[] = 'Concurrent adaptive next-item calls did not converge on the single claimed question.';
+    }
+    $expiredResult = $adaptiveFinalizer->finalize((string) $studentUser['id'], $recoverableSessionId, [
+        'stop' => true, 'valid' => false, 'reason' => 'time_limit', 'precisionMet' => false,
+    ]);
+    if (($expiredResult['result']['completionStatus'] ?? '') !== 'invalidated') {
+        $failures[] = 'Time-expired adaptive session was not retained as invalidated.';
+    }
+    $releasedExposure = $appPdo->query("SELECT administrations, active_reservations FROM adaptive_item_exposure WHERE construct_id = '{$constructId}' AND item_id = 'q-1' AND exposure_window = 'default'")->fetch(PDO::FETCH_ASSOC);
+    if ((int) ($releasedExposure['administrations'] ?? -1) !== 1 || (int) ($releasedExposure['active_reservations'] ?? -1) !== 0) {
+        $failures[] = 'Finalizing an interrupted session did not release its outstanding exposure reservation.';
+    }
+
     $startResp = $assessment['router']->dispatch(
         new Request('POST', '/results/start', [], ['examId' => $examId]),
         static fn (): array => $studentUser,

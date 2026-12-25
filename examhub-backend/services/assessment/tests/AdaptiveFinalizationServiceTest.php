@@ -18,6 +18,7 @@ $sessions = new class implements AdaptiveSessionRepository {
     }
     public function findResponseByIdempotencyKey(string $sessionId, string $idempotencyHash): ?array { return null; }
     public function recordResponse(array $response): array { return ['status' => 'conflict']; }
+    public function claimNextItem(string $sessionId, string $studentId, int $expectedVersion, string $itemId, string $revisionSha256, string $exposureWindow, int $maximumExposure): array { return ['status' => 'conflict', 'activeItemId' => null]; }
 };
 $finalization = new class implements AdaptiveFinalizationRepository {
     public array $call = [];

@@ -13,6 +13,7 @@ $tests = [
     __DIR__ . '/AdaptiveStoppingPolicyTest.php',
     __DIR__ . '/AdaptiveResultScorerTest.php',
     __DIR__ . '/AdaptiveFinalizationServiceTest.php',
+    __DIR__ . '/AdaptiveSessionDeliveryServiceTest.php',
     __DIR__ . '/ExamValidationTest.php',
     __DIR__ . '/ResultAttemptIdempotencyTest.php',
 ];

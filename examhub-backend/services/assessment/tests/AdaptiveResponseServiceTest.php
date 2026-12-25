@@ -34,6 +34,10 @@ $repository = new class implements AdaptiveSessionRepository {
         $this->responses[$response['idempotencyHash']] = ['status' => 'recorded', 'itemId' => $response['itemId']];
         return ['status' => 'recorded'];
     }
+    public function claimNextItem(string $sessionId, string $studentId, int $expectedVersion, string $itemId, string $revisionSha256, string $exposureWindow, int $maximumExposure): array
+    {
+        return ['status' => 'conflict', 'activeItemId' => null];
+    }
 };
 $estimator = new class implements AbilityEstimatorPort {
     public int $calls = 0;
