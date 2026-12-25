@@ -7,6 +7,7 @@ $tests = [
     __DIR__ . '/AdaptiveExamConfigurationTest.php',
     __DIR__ . '/MaximumInformationSelectorTest.php',
     __DIR__ . '/RandomizedInformationSelectorTest.php',
+    __DIR__ . '/ContentQuotaFeasibilityTest.php',
     __DIR__ . '/ExamValidationTest.php',
     __DIR__ . '/ResultAttemptIdempotencyTest.php',
 ];
@@ -20,6 +21,7 @@ foreach ($tests as $test) {
 }
 
 fwrite(STDOUT, "All Assessment service tests passed.\n");
+
 
 
 
