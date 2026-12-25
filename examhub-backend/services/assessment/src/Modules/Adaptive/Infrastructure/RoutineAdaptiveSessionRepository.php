@@ -92,6 +92,7 @@ final class RoutineAdaptiveSessionRepository implements AdaptiveSessionRepositor
             'scaleIntercept' => (float) ($configuration['scaleIntercept'] ?? 0.0),
             'currentAbility' => (float) $row['current_ability'],
             'posteriorVariance' => (float) $row['posterior_variance'],
+            'deadlineAt' => (string) ($row['deadline_ts'] ?? ''),
         ];
     }
 

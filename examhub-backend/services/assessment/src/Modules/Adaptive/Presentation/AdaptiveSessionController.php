@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace ExamHub\Assessment\Modules\Adaptive\Presentation;
 
-use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveNextItemService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveResponseService;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveSessionProgressService;
 use ExamHub\SharedKernel\Http\Request;
 use ExamHub\SharedKernel\Support\ApiException;
 
 final class AdaptiveSessionController
 {
     public function __construct(
-        private AdaptiveNextItemService $nextItemService,
+        private AdaptiveSessionProgressService $progressService,
         private AdaptiveResponseService $responseService,
     ) {
     }
@@ -21,7 +21,7 @@ final class AdaptiveSessionController
     public function nextItem(array $params, array $user): array
     {
         try {
-            return ['status' => 200, 'data' => $this->nextItemService->next(
+            return ['status' => 200, 'data' => $this->progressService->next(
                 (string) ($user['id'] ?? ''),
                 (string) ($params['id'] ?? ''),
             )];

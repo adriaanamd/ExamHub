@@ -9,13 +9,17 @@ use ExamHub\Assessment\Modules\Accommodations\Domain\AttemptWindowPolicy;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveConfigurationService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveNextItemService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveResponseService;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveFinalizationService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveSessionDeliveryService;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveSessionProgressService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveSessionStartService;
 use ExamHub\Assessment\Modules\Adaptive\Application\ExactAnswerScorer;
 use ExamHub\Assessment\Modules\Adaptive\Domain\ContentQuotaFeasibility;
 use ExamHub\Assessment\Modules\Adaptive\Domain\MaximumInformationSelector;
 use ExamHub\Assessment\Modules\Adaptive\Domain\RandomizedInformationSelector;
+use ExamHub\Assessment\Modules\Adaptive\Domain\AdaptiveResultScorer;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\HttpAbilityEstimator;
+use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveFinalizationRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveExamConfigurationRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionStartRepository;
@@ -117,6 +121,16 @@ final class AssessmentApplicationFactory
             new ExactAnswerScorer(),
             new HttpAbilityEstimator($config, $httpTransport),
         );
+        $adaptiveFinalizationService = new AdaptiveFinalizationService(
+            $adaptiveSessionRepository,
+            new RoutineAdaptiveFinalizationRepository($gateway),
+            new AdaptiveResultScorer(),
+        );
+        $adaptiveProgressService = new AdaptiveSessionProgressService(
+            $adaptiveSessionRepository,
+            $adaptiveNextItemService,
+            $adaptiveFinalizationService,
+        );
         $resultService = new ResultService(
             crypto: $crypto,
             mapper: $mapper,
@@ -136,7 +150,7 @@ final class AssessmentApplicationFactory
             new ExamsController($examService),
             new ResultsController($resultService),
             new AdaptiveExamController($adaptiveConfigurationService, $adaptiveSessionStartService),
-            new AdaptiveSessionController($adaptiveNextItemService, $adaptiveResponseService),
+            new AdaptiveSessionController($adaptiveProgressService, $adaptiveResponseService),
         );
 
         $tokenVerifier = new HybridTokenSessionVerifier(

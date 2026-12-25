@@ -6,9 +6,13 @@ require_once __DIR__ . '/../bootstrap/autoload.php';
 
 use ExamHub\Assessment\Modules\Adaptive\Application\AbilityEstimatorPort;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveNextItemService;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveFinalizationService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveResponseService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveSessionDeliveryService;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveSessionProgressService;
 use ExamHub\Assessment\Modules\Adaptive\Application\ExactAnswerScorer;
+use ExamHub\Assessment\Modules\Adaptive\Domain\AdaptiveFinalizationRepository;
+use ExamHub\Assessment\Modules\Adaptive\Domain\AdaptiveResultScorer;
 use ExamHub\Assessment\Modules\Adaptive\Domain\AdaptiveSessionRepository;
 use ExamHub\Assessment\Modules\Adaptive\Domain\ContentQuotaFeasibility;
 use ExamHub\Assessment\Modules\Adaptive\Domain\MaximumInformationSelector;
@@ -29,6 +33,7 @@ $repository = new class($revision) implements AdaptiveSessionRepository {
             'activeItemId' => 'q-1', 'activeItem' => $item, 'history' => [], 'bankItems' => [$item],
             'calibratedItems' => ['q-1' => $item], 'configuration' => ['maximumLength' => 2, 'maximumExposure' => 2],
             'currentAbility' => 0.0, 'posteriorVariance' => 1.0, 'estimator' => 'eap',
+            'deadlineAt' => '2099-01-01 00:00:00',
             'prior' => ['mean' => 0.0, 'standardDeviation' => 1.0],
         ];
     }
@@ -45,7 +50,11 @@ $estimator = new class implements AbilityEstimatorPort {
     public function estimate(array $responses, array $items, string $method, array $prior): array { return ['ability' => 0.5, 'variance' => 0.25]; }
 };
 $next = new AdaptiveNextItemService($repository, new AdaptiveSessionDeliveryService($repository), new MaximumInformationSelector(), new RandomizedInformationSelector(), new ContentQuotaFeasibility());
-$controller = new AdaptiveSessionController($next, new AdaptiveResponseService($repository, new ExactAnswerScorer(), $estimator));
+$finalization = new AdaptiveFinalizationService($repository, new class implements AdaptiveFinalizationRepository {
+    public function finalize(string $sessionId, string $studentId, string $stoppingReason, array $result): array { return ['status' => 'finalized', 'result' => $result + ['stoppingReason' => $stoppingReason]]; }
+}, new AdaptiveResultScorer());
+$progress = new AdaptiveSessionProgressService($repository, $next, $finalization, static fn (): int => 1);
+$controller = new AdaptiveSessionController($progress, new AdaptiveResponseService($repository, new ExactAnswerScorer(), $estimator));
 $delivery = $controller->nextItem(['id' => 'session-1'], ['id' => 'student-1', 'role' => 'student']);
 if (($delivery['data']['item']['id'] ?? '') !== 'q-1'
     || array_key_exists('answerKey', $delivery['data']['item'])
