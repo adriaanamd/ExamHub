@@ -230,6 +230,37 @@ try {
         $failures[] = 'Adaptive finalization retry was not idempotent.';
     }
 
+    $adaptiveAuditEvent = [
+        'eventId' => '50000000-0000-4000-8000-000000000001',
+        'sessionId' => $adaptiveSessionId,
+        'examId' => $examId,
+        'studentId' => (string) $studentUser['id'],
+        'eventType' => 'item_selected',
+        'itemId' => 'q-1',
+        'itemRevisionSha256' => $itemRevision,
+        'details' => ['algorithm' => 'max_information', 'selectionScore' => 0.75],
+    ];
+    $auditDispatch = static fn (array $body): array => $integrity['router']->dispatch(
+        new Request('POST', '/internal/adaptive-audit/events', [], $body),
+        static fn (): ?array => null,
+        static fn (): bool => true,
+    );
+    if ($auditDispatch($adaptiveAuditEvent)['status'] !== 202 || $auditDispatch($adaptiveAuditEvent)['status'] !== 202) {
+        $failures[] = 'Adaptive integrity audit event was rejected or could not be retried.';
+    }
+    $auditTrail = $integrity['router']->dispatch(
+        new Request('GET', "/internal/adaptive-audit/sessions/{$adaptiveSessionId}", [], []),
+        static fn (): ?array => null,
+        static fn (): bool => true,
+    );
+    $unauthorizedAudit = $integrity['router']->dispatch(
+        new Request('POST', '/internal/adaptive-audit/events', [], $adaptiveAuditEvent),
+        static fn (): ?array => null,
+    );
+    if ($auditTrail['status'] !== 200 || count($auditTrail['data'] ?? []) !== 1 || $unauthorizedAudit['status'] !== 403) {
+        $failures[] = 'Adaptive audit trail listing or internal-only route authorization failed.';
+    }
+
     $recoverableSessionId = '10000000-0000-4000-8000-000000000004';
     $appPdo->prepare('INSERT INTO adaptive_exam_sessions (id, exam_id, student_id, construct_id, calibration_run_id, item_bank_revision_sha256, configuration_json, state, ability_estimator, current_ability, posterior_variance, administered_count, active_item_id, item_sequence_json, content_state_json, exposure_decisions_json, deadline_ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$recoverableSessionId, $examId, $studentUser['id'], $constructId, $calibrationId, str_repeat('c', 64), json_encode(['priorMean' => 0, 'priorStandardDeviation' => 1, 'exposureWindow' => 'default']), 'active', 'eap', 0.0, 1.0, 0, null, '[]', '{}', '[]', gmdate('Y-m-d H:i:s', time() + 3600)]);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 $tests = [
     __DIR__ . '/IntegrityDomainTest.php',
     __DIR__ . '/IntegrityUseCasesTest.php',
+    __DIR__ . '/AdaptiveExamAuditServiceTest.php',
 ];
 
 foreach ($tests as $test) {

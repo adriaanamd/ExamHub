@@ -51,6 +51,7 @@ services:
       - ./examhub-backend/database/logs_003_migrate_add_violation_cases.sql:/docker-entrypoint-initdb.d/18-logs_003_migrate_add_violation_cases.sql:ro
       - ./examhub-backend/database/logs_004_migrate_fix_violation_case_procedures.sql:/docker-entrypoint-initdb.d/19-logs_004_migrate_fix_violation_case_procedures.sql:ro
       - ./examhub-backend/database/logs_005_admin_log_read_models.sql:/docker-entrypoint-initdb.d/20-logs_005_admin_log_read_models.sql:ro
+      - ./examhub-backend/database/logs_006_adaptive_exam_audit.sql:/docker-entrypoint-initdb.d/21-logs_006_adaptive_exam_audit.sql:ro
     networks:
       - examhub_internal
     healthcheck:

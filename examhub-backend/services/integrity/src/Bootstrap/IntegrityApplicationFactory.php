@@ -9,6 +9,9 @@ use ExamHub\Contracts\Auth\TokenSessionVerifier;
 use ExamHub\Integrity\Modules\AdminAudit\Application\AdminLogReadService;
 use ExamHub\Integrity\Modules\AdminAudit\Infrastructure\RoutineAdminLogReadRepository;
 use ExamHub\Integrity\Modules\AdminAudit\Presentation\AdminIntegrityController;
+use ExamHub\Integrity\Modules\AdaptiveAudit\Application\AdaptiveExamAuditService;
+use ExamHub\Integrity\Modules\AdaptiveAudit\Infrastructure\RoutineAdaptiveExamAuditRepository;
+use ExamHub\Integrity\Modules\AdaptiveAudit\Presentation\AdaptiveExamAuditController;
 use ExamHub\Integrity\Modules\Logging\Application\AuditLogService;
 use ExamHub\Integrity\Modules\Logging\Application\LogRetentionService;
 use ExamHub\Integrity\Modules\Logging\Application\RequestLogService;
@@ -74,6 +77,7 @@ final class IntegrityApplicationFactory
         $violationService = new ExamViolationService(new RoutineViolationRepository($logGateway), $events);
         $caseService = new ViolationCaseService(new RoutineViolationCaseRepository($logGateway), $events);
         $adminLogReadService = new AdminLogReadService(new RoutineAdminLogReadRepository($logGateway));
+        $adaptiveAuditService = new AdaptiveExamAuditService(new RoutineAdaptiveExamAuditRepository($logGateway));
 
         $router = new Router();
         ModuleRegistry::register(
@@ -82,6 +86,7 @@ final class IntegrityApplicationFactory
             new ExamViolationsController($violationService, $caseService),
             new AdminIntegrityController($adminLogReadService),
             new InternalTelemetryController($requestLogService, $auditLogService, $retentionService),
+            new AdaptiveExamAuditController($adaptiveAuditService),
         );
 
         $tokenVerifier = new HybridTokenSessionVerifier(
