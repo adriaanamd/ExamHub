@@ -29,6 +29,27 @@ final class RoutineAdaptiveSessionRepository implements AdaptiveSessionRepositor
                 $calibratedItems[$itemId] = $this->mapCalibration($calibration);
             }
         }
+        $bankItems = [];
+        foreach ($questions as $question) {
+            if (!is_array($question)) {
+                continue;
+            }
+            $itemId = trim((string) ($question['id'] ?? ''));
+            $calibration = $calibratedItems[$itemId] ?? null;
+            if ($itemId === '' || !is_array($calibration)) {
+                continue;
+            }
+            $revisionSource = $question['revision'] ?? $question['updatedAt'] ?? json_encode($question, JSON_THROW_ON_ERROR);
+            $revisionSha256 = hash('sha256', (string) $revisionSource);
+            if (!hash_equals((string) ($calibration['revisionSha256'] ?? ''), $revisionSha256)) {
+                continue;
+            }
+            $bankItems[] = $question + $calibration + [
+                'itemId' => $itemId,
+                'topic' => $question['topic'] ?? null,
+                'status' => ($calibration['eligibility'] ?? '') === 'provisional' ? 'provisional' : 'calibrated',
+            ];
+        }
         $activeItemId = $row['active_item_id'] === null ? null : (string) $row['active_item_id'];
         $activeItem = null;
         if ($activeItemId !== null && isset($calibratedItems[$activeItemId])) {
@@ -65,6 +86,7 @@ final class RoutineAdaptiveSessionRepository implements AdaptiveSessionRepositor
             ],
             'history' => $history,
             'calibratedItems' => $calibratedItems,
+            'bankItems' => $bankItems,
             'configuration' => $configuration,
             'scaleSlope' => (float) ($configuration['scaleSlope'] ?? 1.0),
             'scaleIntercept' => (float) ($configuration['scaleIntercept'] ?? 0.0),
@@ -134,6 +156,7 @@ final class RoutineAdaptiveSessionRepository implements AdaptiveSessionRepositor
             'difficulty' => (float) ($row['difficulty_b'] ?? NAN),
             'discrimination' => (float) ($row['discrimination_a'] ?? 1.0),
             'guessing' => (float) ($row['guessing_c'] ?? 0.0),
+            'eligibility' => (string) ($row['eligibility'] ?? 'eligible'),
         ];
     }
 

@@ -18,11 +18,12 @@ final class RandomizedInformationSelector
         int $topK,
         array $administeredItemIds = [],
         ?int $simulationSeed = null,
+        bool $allowProvisional = false,
     ): ?array {
         if ($topK < 1 || !is_finite($ability)) {
             throw new \InvalidArgumentException('Randomesque configuration is invalid.');
         }
-        $ranked = $this->rank($items, $administeredItemIds, fn (array $item): float => $this->information($item, $ability));
+        $ranked = $this->rank($items, $administeredItemIds, fn (array $item): float => $this->information($item, $ability), $allowProvisional);
         if ($ranked === []) {
             return null;
         }
@@ -43,6 +44,7 @@ final class RandomizedInformationSelector
         array $items,
         array $posterior,
         array $administeredItemIds = [],
+        bool $allowProvisional = false,
     ): ?array {
         if ($posterior === []) {
             throw new \InvalidArgumentException('Posterior distribution cannot be empty.');
@@ -63,18 +65,19 @@ final class RandomizedInformationSelector
                 $sum += $node['weight'] * $this->information($item, $node['ability']);
             }
             return $sum;
-        });
+        }, $allowProvisional);
         return $ranked === [] ? null : ($ranked[0] + ['candidateCount' => count($ranked)]);
     }
 
     /** @param array<int, array<string, mixed>> $items @param array<int, string> $administered @return array<int, array{itemId: string, selectionScore: float}> */
-    private function rank(array $items, array $administered, callable $score): array
+    private function rank(array $items, array $administered, callable $score, bool $allowProvisional): array
     {
         $used = array_fill_keys($administered, true);
         $ranked = [];
         foreach ($items as $item) {
             $itemId = trim((string) ($item['itemId'] ?? ''));
-            if ($itemId === '' || isset($used[$itemId]) || ($item['status'] ?? '') !== 'calibrated') {
+            $allowedStatus = $allowProvisional ? ['calibrated', 'provisional'] : ['calibrated'];
+            if ($itemId === '' || isset($used[$itemId]) || !in_array($item['status'] ?? '', $allowedStatus, true)) {
                 continue;
             }
             $information = $score($item);

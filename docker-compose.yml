@@ -56,6 +56,7 @@ services:
       - ./examhub-backend/database/logs_005_admin_log_read_models.sql:/docker-entrypoint-initdb.d/23-logs_005_admin_log_read_models.sql:ro
       - ./examhub-backend/database/logs_006_adaptive_exam_audit.sql:/docker-entrypoint-initdb.d/24-logs_006_adaptive_exam_audit.sql:ro
       - ./examhub-backend/database/logs_007_psychometric_invalidation_lookup.sql:/docker-entrypoint-initdb.d/25-logs_007_psychometric_invalidation_lookup.sql:ro
+      - ./examhub-backend/database/app_019_adaptive_session_item_bank.sql:/docker-entrypoint-initdb.d/26-app_019_adaptive_session_item_bank.sql:ro
     networks:
       - examhub_internal
     healthcheck:
