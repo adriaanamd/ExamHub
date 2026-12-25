@@ -16,7 +16,9 @@ COPY examhub-backend/psychometrics-worker ./psychometrics-worker
 RUN python3 -m venv /opt/examhub-psychometrics \
     && /opt/examhub-psychometrics/bin/pip install --no-cache-dir \
         -r /var/www/html/psychometrics-worker/requirements.txt \
-    && /opt/examhub-psychometrics/bin/python -c "import numpy, scipy; print(numpy.__version__, scipy.__version__)"
+    && /opt/examhub-psychometrics/bin/python -c "import numpy, scipy; print(numpy.__version__, scipy.__version__)" \
+    && /opt/examhub-psychometrics/bin/python -m unittest discover \
+        -s /var/www/html/psychometrics-worker/tests -v
 
 ENV COMPOSER_ALLOW_SUPERUSER=1
 RUN composer install \

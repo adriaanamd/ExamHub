@@ -169,13 +169,30 @@ def calibrate_rasch(payload: dict[str, Any], limits: Limits = Limits()) -> dict[
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
+        if not isinstance(payload, dict):
+            raise ValueError("invalid_calibration_payload")
         config = payload.get("limits", {})
-        allowed = Limits.__dataclass_fields__
-        limits = Limits(**{key: config[key] for key in allowed if key in config})
-        output = calibrate_rasch(payload, limits)
+        if not isinstance(config, dict):
+            raise ValueError("invalid_calibration_limits")
+        model = payload.get("model", "rasch")
+        if not isinstance(model, str):
+            raise ValueError("invalid_calibration_model")
+        model = model.lower()
+        if model == "rasch":
+            allowed = Limits.__dataclass_fields__
+            limits = Limits(**{key: config[key] for key in allowed if key in config})
+            output = calibrate_rasch(payload, limits)
+        elif model in {"2pl", "3pl"}:
+            from calibrate_irt import IrtLimits, calibrate_2pl, calibrate_3pl
+
+            allowed = IrtLimits.__dataclass_fields__
+            limits = IrtLimits(**{key: config[key] for key in allowed if key in config})
+            output = calibrate_2pl(payload, limits) if model == "2pl" else calibrate_3pl(payload, limits)
+        else:
+            raise ValueError("unsupported_calibration_model")
         json.dump(output, sys.stdout, separators=(",", ":"), allow_nan=False)
         return 0
-    except (ValueError, TypeError, KeyError) as error:
+    except (ValueError, TypeError, KeyError, OverflowError) as error:
         json.dump({"error": str(error)}, sys.stdout, separators=(",", ":"))
         return 2
 
