@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 $tests = [
     __DIR__ . '/AnalyticsDomainTest.php',
+    __DIR__ . '/PsychometricResponseMatrixTest.php',
     __DIR__ . '/AnalyticsUseCasesTest.php',
 ];
 
