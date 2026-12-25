@@ -27,6 +27,7 @@ $tests = [
     __DIR__ . '/CalibratedItemTest.php',
     __DIR__ . '/CalibrationSnapshotTest.php',
     __DIR__ . '/PsychometricServiceTest.php',
+    __DIR__ . '/PythonCalibrationProcessTest.php',
     __DIR__ . '/InvalidatedStudentLookupTest.php',
     __DIR__ . '/AdaptiveResultsReportServiceTest.php',
     __DIR__ . '/HttpAdaptiveResultsSnapshotLookupTest.php',

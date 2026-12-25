@@ -62,6 +62,7 @@ services:
       - ./examhub-backend/database/app_022_adaptive_exam_owner_results.sql:/docker-entrypoint-initdb.d/29-app_022_adaptive_exam_owner_results.sql:ro
       - ./examhub-backend/database/app_023_adaptive_item_bank_snapshots.sql:/docker-entrypoint-initdb.d/30-app_023_adaptive_item_bank_snapshots.sql:ro
       - ./examhub-backend/database/app_024_psychometric_encrypted_datasets.sql:/docker-entrypoint-initdb.d/31-app_024_psychometric_encrypted_datasets.sql:ro
+      - ./examhub-backend/database/app_025_psychometric_worker_jobs.sql:/docker-entrypoint-initdb.d/32-app_025_psychometric_worker_jobs.sql:ro
     networks:
       - examhub_internal
     healthcheck:

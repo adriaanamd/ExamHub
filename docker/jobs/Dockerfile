@@ -12,6 +12,7 @@ COPY examhub-backend/packages ./packages
 COPY examhub-backend/database ./database
 COPY examhub-backend/scripts ./scripts
 COPY examhub-backend/psychometrics-worker ./psychometrics-worker
+COPY examhub-backend/services/analytics ./services/analytics
 
 RUN python3 -m venv /opt/examhub-psychometrics \
     && /opt/examhub-psychometrics/bin/pip install --no-cache-dir \
@@ -23,6 +24,13 @@ RUN python3 -m venv /opt/examhub-psychometrics \
 ENV COMPOSER_ALLOW_SUPERUSER=1
 RUN composer install \
     --working-dir=/var/www/html/packages/shared-kernel \
+    --no-dev \
+    --optimize-autoloader \
+    --no-interaction \
+    --no-progress
+
+RUN composer install \
+    --working-dir=/var/www/html/services/analytics \
     --no-dev \
     --optimize-autoloader \
     --no-interaction \
