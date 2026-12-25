@@ -7,7 +7,7 @@ namespace ExamHub\Analytics\Modules\Psychometrics\Presentation;
 use ExamHub\Analytics\Modules\Psychometrics\Application\PsychometricService;
 use ExamHub\Analytics\Modules\Psychometrics\Application\ClassicalTestReportService;
 use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsReportService;
-use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\InvalidatedStudentLookup;
 use ExamHub\SharedKernel\Http\Request;
 
 final class PsychometricController

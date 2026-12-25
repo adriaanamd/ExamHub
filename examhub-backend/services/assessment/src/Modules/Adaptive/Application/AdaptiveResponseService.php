@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ExamHub\Assessment\Modules\Adaptive\Application;
 
+use ExamHub\Assessment\Modules\Adaptive\Domain\AbilityEstimatorPort;
 use ExamHub\Assessment\Modules\Adaptive\Domain\AdaptiveSessionRepository;
 
 final class AdaptiveResponseService

@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
 use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsReportService;
-use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsSnapshotLookup;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\AdaptiveResultsSnapshotLookup;
 use ExamHub\SharedKernel\Support\ApiException;
 
 $lookup = new class implements AdaptiveResultsSnapshotLookup {

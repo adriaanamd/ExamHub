@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace ExamHub\Analytics\Modules\Psychometrics\Infrastructure;
 
-use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\InvalidatedStudentLookup;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Http\HttpTransport;
 use ExamHub\SharedKernel\Support\ApiException;

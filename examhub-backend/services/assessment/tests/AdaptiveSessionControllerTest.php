@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../bootstrap/autoload.php';
 
-use ExamHub\Assessment\Modules\Adaptive\Application\AbilityEstimatorPort;
+use ExamHub\Assessment\Modules\Adaptive\Domain\AbilityEstimatorPort;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveNextItemService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveFinalizationService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveResponseService;

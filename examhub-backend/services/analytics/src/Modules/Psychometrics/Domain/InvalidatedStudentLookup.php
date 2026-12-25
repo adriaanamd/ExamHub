@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace ExamHub\Analytics\Modules\Psychometrics\Application;
+namespace ExamHub\Analytics\Modules\Psychometrics\Domain;
 
 interface InvalidatedStudentLookup
 {

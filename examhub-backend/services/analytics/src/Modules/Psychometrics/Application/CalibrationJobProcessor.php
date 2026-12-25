@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace ExamHub\Analytics\Modules\Psychometrics\Application;
 
-use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\PythonCalibrationProcess;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\CalibrationRunner;
 use ExamHub\SharedKernel\Database\RoutineGateway;
 use ExamHub\SharedKernel\Security\AesGcmCrypto;
 use JsonException;
@@ -16,7 +16,7 @@ final class CalibrationJobProcessor
     public function __construct(
         private RoutineGateway $gateway,
         private AesGcmCrypto $crypto,
-        private PythonCalibrationProcess $process,
+        private CalibrationRunner $process,
     ) {
     }
 

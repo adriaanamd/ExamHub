@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace ExamHub\Analytics\Modules\Psychometrics\Infrastructure;
 
+use ExamHub\Analytics\Modules\Psychometrics\Domain\CalibrationRunner;
 use JsonException;
 use RuntimeException;
 
-final class PythonCalibrationProcess
+final class PythonCalibrationProcess implements CalibrationRunner
 {
     private const MAX_INPUT_BYTES = 15 * 1024 * 1024;
     private const MAX_OUTPUT_BYTES = 15 * 1024 * 1024;

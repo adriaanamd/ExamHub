@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace ExamHub\Assessment\Modules\Adaptive\Infrastructure;
 
-use ExamHub\Assessment\Modules\Adaptive\Application\AbilityEstimatorPort;
+use ExamHub\Assessment\Modules\Adaptive\Domain\AbilityEstimatorPort;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Http\HttpTransport;
 use ExamHub\SharedKernel\Support\ApiException;
