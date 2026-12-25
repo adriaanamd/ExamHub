@@ -1,6 +1,6 @@
 # API Gateway Routing Matrix & Compatibility Analysis
 
-## Complete Public Endpoint Routing Table (46 Public Routes = 45 Monolith + Restored Question Analytics)
+## Complete Public Endpoint Routing Table (62 Public Routes)
 
 | Method | Public Path | Target Service | Auth / Roles | Gateway Routing Rule |
 | --- | --- | --- | --- | --- |
@@ -36,6 +36,13 @@
 | `POST` | `/api/results/submit` | **Assessment** | `student` | Prefix `/api/results` |
 | `GET` | `/api/results/student/{id}` | **Assessment** | Authenticated | Prefix `/api/results` |
 | `PUT` | `/api/results/{id}/grade` | **Assessment** | `admin, teacher` | Prefix `/api/results` |
+| `GET` | `/api/exams/{id}/adaptive-config` | **Assessment** | `admin, teacher` | Prefix `/api/exams` |
+| `PUT` | `/api/exams/{id}/adaptive-config` | **Assessment** | `admin, teacher` | Prefix `/api/exams` |
+| `POST` | `/api/exams/{id}/adaptive-config/publish` | **Assessment** | `admin, teacher` | Prefix `/api/exams` |
+| `GET` | `/api/adaptive-exams` | **Assessment** | `student` | Prefix `/api/adaptive-exams` |
+| `POST` | `/api/adaptive-sessions/start` | **Assessment** | `student` | Prefix `/api/adaptive-sessions` |
+| `GET` | `/api/adaptive-sessions/{id}/next` | **Assessment** | `student` | Prefix `/api/adaptive-sessions` |
+| `POST` | `/api/adaptive-sessions/{id}/responses` | **Assessment** | `student` | Prefix `/api/adaptive-sessions` |
 | `GET` | `/api/admin/exams` | **Analytics** | `admin` | Exact/prefix `/api/admin/exams` |
 | `GET` | `/api/admin/results` | **Analytics** | `admin` | Exact/prefix `/api/admin/results` |
 | `GET` | `/api/reports/exam-performance` | **Analytics** | `admin, teacher` | Prefix `/api/reports` |
@@ -44,6 +51,16 @@
 | `GET` | `/api/data/summary` | **Analytics** | Authenticated | Prefix `/api/data` |
 | `GET` | `/api/data/all` | **Analytics** | Authenticated | Prefix `/api/data` |
 | `GET` | `/api/docs/verify` | **Analytics** | `admin` | Prefix `/api/docs` |
+| `GET` | `/api/psychometrics/constructs` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
+| `POST` | `/api/psychometrics/constructs` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
+| `GET` | `/api/psychometrics/constructs/{id}/items` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
+| `GET` | `/api/psychometrics/exams/{id}/classical` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
+| `GET` | `/api/psychometrics/exams/{id}/adaptive-results` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
+| `POST` | `/api/psychometrics/constructs/{id}/calibrations` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
+| `GET` | `/api/psychometrics/calibrations/{id}` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
+| `PATCH` | `/api/psychometrics/calibrations/{id}/items/{itemId}/lifecycle` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
+| `POST` | `/api/psychometrics/calibrations/{id}/activate` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
+| `POST` | `/api/psychometrics/constructs/{id}/calibrations/rollback` | **Analytics** | `admin, teacher` | Prefix `/api/psychometrics` |
 | `POST` | `/api/exams/{id}/violations` | **Integrity** | `student` | Regex `^/api/exams/[^/]+/violations/?$` |
 | `GET` | `/api/exams/{id}/violations` | **Integrity** | `teacher, admin` | Regex `^/api/exams/[^/]+/violations/?$` |
 | `GET` | `/api/exams/{id}/violation-cases` | **Integrity** | `teacher, admin` | Regex `^/api/exams/[^/]+/violation-cases(/.*)?$` |

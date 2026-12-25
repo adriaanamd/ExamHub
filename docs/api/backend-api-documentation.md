@@ -244,6 +244,8 @@ Submission/result reads include:
 
 ## Notes
 
+The psychometric and adaptive examination routes, request schemas, role boundaries, and lifecycle behavior are documented in [Psychometric and Adaptive Examination API](psychometrics-and-adaptive-examinations.md).
+
 - Passwords are never encrypted. They are hashed with `password_hash()`.
 - API responses always return decrypted plaintext for authorized consumers, never raw encrypted database payloads.
 - Student accommodations are stored as additive migrations, not by editing the base schema file.
