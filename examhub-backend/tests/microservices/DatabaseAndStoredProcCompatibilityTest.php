@@ -351,13 +351,28 @@ try {
         new Request('POST', '/adaptive-sessions/start', [], ['examId' => $recoverableExamId]),
         static fn (): array => $studentUser,
     );
+    $adaptiveCatalog = $assessment['router']->dispatch(
+        new Request('GET', '/adaptive-exams', [], []),
+        static fn (): array => $studentUser,
+    );
+    $teacherAdaptiveCatalog = $assessment['router']->dispatch(
+        new Request('GET', '/adaptive-exams', [], []),
+        static fn (): array => $teacherUser,
+    );
     $recoverableSessionId = (string) ($adaptiveStarted['data']['sessionId'] ?? '');
+    $catalogExam = array_values(array_filter(
+        $adaptiveCatalog['data'] ?? [],
+        static fn (array $exam): bool => ($exam['id'] ?? '') === $recoverableExamId,
+    ))[0] ?? [];
     if ($adaptiveConfigDraft['status'] !== 200 || $adaptiveConfigPublished['status'] !== 200
         || $adaptiveStarted['status'] !== 201 || $recoverableSessionId === ''
         || array_key_exists('currentAbility', $adaptiveStarted['data'] ?? [])
-        || array_key_exists('posteriorVariance', $adaptiveStarted['data'] ?? [])) {
-        throw new RuntimeException('Adaptive exam configuration publication or student session initialization failed: '
-            . json_encode([$adaptiveConfigDraft, $adaptiveConfigPublished, $adaptiveStarted], JSON_THROW_ON_ERROR));
+        || array_key_exists('posteriorVariance', $adaptiveStarted['data'] ?? [])
+        || $adaptiveCatalog['status'] !== 200 || ($catalogExam['sessionId'] ?? '') !== $recoverableSessionId
+        || isset($catalogExam['questions']) || isset($catalogExam['currentAbility'])
+        || $teacherAdaptiveCatalog['status'] !== 403) {
+        throw new RuntimeException('Adaptive publication, safe student discovery, or session initialization failed: '
+            . json_encode([$adaptiveConfigDraft, $adaptiveConfigPublished, $adaptiveStarted, $adaptiveCatalog, $teacherAdaptiveCatalog], JSON_THROW_ON_ERROR));
     }
     $claim = $adaptiveRepository->claimNextItem($recoverableSessionId, (string) $studentUser['id'], 0, 'recovery-q-1', $recoverableItemRevision, 'default', 2);
     $claimRetry = $adaptiveRepository->claimNextItem($recoverableSessionId, (string) $studentUser['id'], 0, 'different-item', str_repeat('a', 64), 'default', 2);

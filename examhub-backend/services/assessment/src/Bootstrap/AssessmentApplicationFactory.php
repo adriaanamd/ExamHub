@@ -7,6 +7,7 @@ namespace ExamHub\Assessment\Bootstrap;
 use ExamHub\Assessment\Modules\Accommodations\Application\StudentExamAccommodationService;
 use ExamHub\Assessment\Modules\Accommodations\Domain\AttemptWindowPolicy;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveConfigurationService;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveExamCatalogService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveNextItemService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveResponseService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveFinalizationService;
@@ -20,6 +21,7 @@ use ExamHub\Assessment\Modules\Adaptive\Domain\RandomizedInformationSelector;
 use ExamHub\Assessment\Modules\Adaptive\Domain\AdaptiveResultScorer;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\HttpAbilityEstimator;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveFinalizationRepository;
+use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveExamCatalogRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveExamConfigurationRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionStartRepository;
@@ -106,6 +108,7 @@ final class AssessmentApplicationFactory
             $examRepo,
             new ContentQuotaFeasibility(),
         );
+        $adaptiveExamCatalogService = new AdaptiveExamCatalogService(new RoutineAdaptiveExamCatalogRepository($gateway));
         $adaptiveSessionStartService = new AdaptiveSessionStartService(new RoutineAdaptiveSessionStartRepository($gateway));
         $adaptiveSessionRepository = new RoutineAdaptiveSessionRepository($gateway);
         $adaptiveSessionDeliveryService = new AdaptiveSessionDeliveryService($adaptiveSessionRepository);
@@ -149,7 +152,7 @@ final class AssessmentApplicationFactory
             new AccommodationsController($accommodationService),
             new ExamsController($examService),
             new ResultsController($resultService),
-            new AdaptiveExamController($adaptiveConfigurationService, $adaptiveSessionStartService),
+            new AdaptiveExamController($adaptiveConfigurationService, $adaptiveExamCatalogService, $adaptiveSessionStartService),
             new AdaptiveSessionController($adaptiveProgressService, $adaptiveResponseService),
         );
 

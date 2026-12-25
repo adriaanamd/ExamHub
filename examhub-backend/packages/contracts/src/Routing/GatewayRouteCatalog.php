@@ -35,7 +35,7 @@ final class GatewayRouteCatalog
             ['method' => 'DELETE', 'path' => '/api/users/{id}', 'service' => self::SERVICE_IDENTITY, 'auth' => true, 'roles' => ['admin']],
             ['method' => 'POST', 'path' => '/api/data/reseed', 'service' => self::SERVICE_IDENTITY, 'auth' => true, 'roles' => ['admin']],
 
-            // Assessment Management (21 routes)
+            // Assessment Management
             ['method' => 'GET', 'path' => '/api/classes', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => []],
             ['method' => 'POST', 'path' => '/api/classes', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'PUT', 'path' => '/api/classes/{id}', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['admin', 'teacher']],
@@ -60,11 +60,12 @@ final class GatewayRouteCatalog
             ['method' => 'GET', 'path' => '/api/exams/{id}/adaptive-config', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'PUT', 'path' => '/api/exams/{id}/adaptive-config', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'POST', 'path' => '/api/exams/{id}/adaptive-config/publish', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['admin', 'teacher']],
+            ['method' => 'GET', 'path' => '/api/adaptive-exams', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['student']],
             ['method' => 'POST', 'path' => '/api/adaptive-sessions/start', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['student']],
             ['method' => 'GET', 'path' => '/api/adaptive-sessions/{id}/next', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['student']],
             ['method' => 'POST', 'path' => '/api/adaptive-sessions/{id}/responses', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['student']],
 
-            // Analytics and Reporting (8 routes)
+            // Analytics and Reporting
             ['method' => 'GET', 'path' => '/api/admin/exams', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin']],
             ['method' => 'GET', 'path' => '/api/admin/results', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin']],
             ['method' => 'GET', 'path' => '/api/reports/exam-performance', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],

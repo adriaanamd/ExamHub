@@ -20,6 +20,7 @@ $tests = [
     __DIR__ . '/AdaptiveSessionProgressServiceTest.php',
     __DIR__ . '/AdaptiveConfigurationServiceTest.php',
     __DIR__ . '/AdaptiveSessionStartServiceTest.php',
+    __DIR__ . '/AdaptiveExamCatalogServiceTest.php',
     __DIR__ . '/ExamValidationTest.php',
     __DIR__ . '/ResultAttemptIdempotencyTest.php',
 ];
