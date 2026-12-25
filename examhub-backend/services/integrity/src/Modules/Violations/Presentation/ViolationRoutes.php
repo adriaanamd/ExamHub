@@ -39,5 +39,13 @@ final class ViolationRoutes
             true,
             ['teacher', 'admin'],
         );
+        $router->add(
+            'POST',
+            '/internal/psychometrics/exams/:id/invalidated-students',
+            static fn (Request $request, array $params): array => $controller->listInvalidatedStudents($request, $params),
+            false,
+            [],
+            true,
+        );
     }
 }

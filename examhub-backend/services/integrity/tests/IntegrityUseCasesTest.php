@@ -20,6 +20,7 @@ use ExamHub\SharedKernel\Config\Env;
 use ExamHub\SharedKernel\Config\ServiceConfig;
 use ExamHub\SharedKernel\Events\DomainEventDispatcher;
 use ExamHub\SharedKernel\Http\Request;
+use ExamHub\SharedKernel\Http\InternalServiceAuth;
 use ExamHub\SharedKernel\Support\ApiException;
 
 $failures = [];
@@ -67,6 +68,7 @@ $mockViolationRepo = new class implements ViolationRepository {
 $mockCaseRepo = new class implements ViolationCaseRepository {
     public function findByExam(string $examId): array { return []; }
     public function findByExamAndStudent(string $examId, string $studentId): array { return []; }
+    public function findInvalidatedStudentIdsForOwner(string $examId, string $userId, string $role): array { return ['student-1']; }
     public function upsert(ViolationCase $case): array
     {
         return ['id' => $case->id, 'examId' => $case->examId, 'studentId' => $case->studentId, 'severity' => $case->severity->value, 'outcome' => $case->outcome->value];
@@ -75,8 +77,14 @@ $mockCaseRepo = new class implements ViolationCaseRepository {
 
 $vResult = (new ExamViolationService($mockViolationRepo, $events))->record('e1', 's1', 'window_blur', 'blur');
 $cResult = (new ViolationCaseService($mockCaseRepo, $events))->upsert('e1', 's1', ['severity' => 'high', 'outcome' => 'warned'], 't1');
+$invalidatedIds = (new ViolationCaseService($mockCaseRepo, $events))->getInvalidatedStudentIdsForOwner(
+    '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'teacher',
+);
 if (($vResult['type'] ?? '') !== 'window_blur' || ($cResult['outcome'] ?? '') !== 'warned') {
     $failures[] = 'Integrity use cases returned unexpected data.';
+}
+if ($invalidatedIds !== ['student-1']) {
+    $failures[] = 'Integrity invalidation lookup did not return the owner-scoped student ids.';
 }
 if (count($events->dispatchedEvents()) !== 2) {
     $failures[] = 'Expected 2 domain events dispatched by integrity use cases.';
@@ -92,6 +100,16 @@ $app = IntegrityApplicationFactory::create($config, null, null);
 $health = $app['router']->dispatch(new Request('GET', '/health', [], []), static fn (): ?array => null);
 if ($health['status'] !== 200 || ($health['data']['service'] ?? '') !== 'integrity-service') {
     $failures[] = 'Integrity /health check failed.';
+}
+$invalidLookupUnauthorized = $app['router']->dispatch(
+    new Request('POST', '/internal/psychometrics/exams/11111111-1111-4111-8111-111111111111/invalidated-students', [], [
+        'userId' => '22222222-2222-4222-8222-222222222222', 'role' => 'teacher',
+    ]),
+    static fn (): ?array => null,
+    static fn (Request $request): bool => InternalServiceAuth::verifyRequest($request, $config),
+);
+if ($invalidLookupUnauthorized['status'] !== 403) {
+    $failures[] = 'Integrity invalidation lookup was accessible without the internal service token.';
 }
 
 if ($failures !== []) {

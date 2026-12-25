@@ -84,6 +84,13 @@ $unauthQa = $app['router']->dispatch(new Request('GET', '/reports/question-analy
 if ($unauthQa['status'] !== 401) {
     $failures[] = 'GET /reports/question-analytics must require authentication (401).';
 }
+$unauthClassical = $app['router']->dispatch(
+    new Request('GET', '/psychometrics/exams/e1/classical', [], []),
+    static fn (): ?array => null,
+);
+if ($unauthClassical['status'] !== 401) {
+    $failures[] = 'GET /psychometrics/exams/:id/classical must require authentication (401).';
+}
 
 if ($failures !== []) {
     fwrite(STDERR, implode("\n", $failures) . "\n");

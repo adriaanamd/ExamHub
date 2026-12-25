@@ -16,6 +16,9 @@ interface ViolationCaseRepository
      */
     public function findByExamAndStudent(string $examId, string $studentId): array;
 
+    /** @return array<int, string> */
+    public function findInvalidatedStudentIdsForOwner(string $examId, string $userId, string $role): array;
+
     /**
      * @return array<string, mixed>
      */

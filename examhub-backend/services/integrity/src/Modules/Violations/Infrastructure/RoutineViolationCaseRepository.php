@@ -43,6 +43,22 @@ final class RoutineViolationCaseRepository implements ViolationCaseRepository
         }
     }
 
+    public function findInvalidatedStudentIdsForOwner(string $examId, string $userId, string $role): array
+    {
+        if (!$this->gateway instanceof RoutineGateway) {
+            throw new ApiException(503, 'Violation case service is unavailable.');
+        }
+        try {
+            $rows = $this->gateway->call('sp_violation_case_invalidated_students_for_owner', [$examId, $userId, $role]);
+            return array_values(array_filter(array_map(
+                static fn (array $row): string => trim((string) ($row['studentId'] ?? '')),
+                $rows,
+            ), static fn (string $studentId): bool => $studentId !== ''));
+        } catch (Throwable $e) {
+            throw new ApiException(500, 'Failed to fetch invalidated attempt ids: ' . $e->getMessage());
+        }
+    }
+
     public function upsert(ViolationCase $case): array
     {
         if (!$this->gateway instanceof RoutineGateway) {

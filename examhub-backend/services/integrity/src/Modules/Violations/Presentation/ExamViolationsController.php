@@ -58,6 +58,21 @@ final class ExamViolationsController
         ];
     }
 
+    /** @param array<string, string> $params @return array{status: int, data: array{studentIds: array<int, string>}} */
+    public function listInvalidatedStudents(Request $request, array $params): array
+    {
+        $userId = trim((string) ($request->body['userId'] ?? ''));
+        $role = trim((string) ($request->body['role'] ?? ''));
+        return [
+            'status' => 200,
+            'data' => ['studentIds' => $this->caseService->getInvalidatedStudentIdsForOwner(
+                (string) ($params['id'] ?? ''),
+                $userId,
+                $role,
+            )],
+        ];
+    }
+
     /**
      * @param array<string, string> $params
      * @param array<string, mixed> $authUser

@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../services/analytics/bootstrap/autoload.php';
 require_once __DIR__ . '/../../services/integrity/bootstrap/autoload.php';
 
 use ExamHub\Analytics\Bootstrap\AnalyticsApplicationFactory;
+use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
 use ExamHub\Assessment\Bootstrap\AssessmentApplicationFactory;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveFinalizationRepository;
@@ -23,6 +24,8 @@ use ExamHub\SharedKernel\Database\MysqlPdoFactory;
 use ExamHub\SharedKernel\Database\RoutineGateway;
 use ExamHub\SharedKernel\Database\SqlScriptRunner;
 use ExamHub\SharedKernel\Http\Request;
+use ExamHub\SharedKernel\Http\InternalServiceAuth;
+use ExamHub\SharedKernel\Support\ApiException;
 
 $failures = [];
 $backendRoot = dirname(__DIR__, 2);
@@ -84,6 +87,8 @@ try {
         "LOG_DB_PASS={$dbPass}",
         'APP_JWT_SECRET=compat-test-jwt-secret',
         'APP_ENCRYPTION_KEY=base64:RaP/ZRjHT7vR6WD2xM5S7ldg3rk0+m939M+FvNrO7ds=',
+        'INTEGRITY_SERVICE_URL=http://integrity.test.local',
+        'INTERNAL_SERVICE_TOKEN=db-compat-internal-token',
         'SEED_ADMIN_EMAIL=admin@test.local',
         'SEED_ADMIN_PASSWORD=Admin123!',
         'SEED_TEACHER_EMAIL=teacher@test.local',
@@ -101,8 +106,32 @@ try {
     $identity = IdentityApplicationFactory::create($config, $appGateway);
     $identity['seedService']->bootstrap();
     $assessment = AssessmentApplicationFactory::create($config, $appGateway);
-    $analytics = AnalyticsApplicationFactory::create($config, $appGateway);
     $integrity = IntegrityApplicationFactory::create($config, $logGateway, $appGateway);
+    $invalidatedLookup = new class($integrity['router'], $config) implements InvalidatedStudentLookup {
+        public function __construct(private ExamHub\SharedKernel\Http\Router $router, private ServiceConfig $config) {}
+        public function findForExam(array $user, string $examId, string $correlationId): array
+        {
+            $request = new Request(
+                'POST',
+                "/internal/psychometrics/exams/{$examId}/invalidated-students",
+                [
+                    'x-internal-service-token' => $this->config->internalServiceToken,
+                    'x-correlation-id' => $correlationId,
+                ],
+                ['userId' => (string) ($user['id'] ?? ''), 'role' => (string) ($user['role'] ?? '')],
+            );
+            $response = $this->router->dispatch(
+                $request,
+                static fn (): ?array => null,
+                fn (Request $internalRequest): bool => InternalServiceAuth::verifyRequest($internalRequest, $this->config),
+            );
+            if ($response['status'] !== 200 || !is_array($response['data']['studentIds'] ?? null)) {
+                throw new ApiException(503, 'Integrity invalidation lookup integration failed.');
+            }
+            return $response['data']['studentIds'];
+        }
+    };
+    $analytics = AnalyticsApplicationFactory::create($config, $appGateway, $invalidatedLookup);
 
     // Login as teacher & student
     $teacherLogin = $identity['router']->dispatch(
@@ -375,6 +404,8 @@ try {
     if ($violResp['status'] !== 201) {
         $failures[] = 'Violation recording via sp_violation_create failed.';
     }
+    $logPdo->prepare("INSERT INTO `{$logDb}`.violation_cases (id, exam_id, student_id, severity, outcome, reviewed_by) VALUES (?, ?, ?, ?, ?, ?)")
+        ->execute(['60000000-0000-4000-8000-000000000001', $examId, $studentUser['id'], 'high', 'invalidated', $teacherUser['id']]);
 
     // Analytics report & question analytics against disposable DB
     $qaResp = $analytics['router']->dispatch(
@@ -383,6 +414,15 @@ try {
     );
     if ($qaResp['status'] !== 200 || ($qaResp['data']['coverage']['totalSubmissions'] ?? 0) !== 1) {
         $failures[] = 'Question analytics read model against MariaDB failed.';
+    }
+    $classicalReport = $analytics['router']->dispatch(
+        new Request('GET', "/psychometrics/exams/{$examId}/classical", [], []),
+        static fn (): array => $teacherUser,
+    );
+    if ($classicalReport['status'] !== 200
+        || ($classicalReport['data']['excludedInvalidatedAttemptCount'] ?? 0) !== 1
+        || ($classicalReport['data']['usableAttemptCount'] ?? -1) !== 0) {
+        $failures[] = 'Classical test report did not exclude the Integrity invalidation outcome.';
     }
 
     // Auth session idle timeout & revocation check

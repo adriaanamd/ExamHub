@@ -15,8 +15,14 @@ use ExamHub\Analytics\Modules\Reports\Infrastructure\RoutineReportRepository;
 use ExamHub\Analytics\Modules\Reports\Presentation\AdminAnalyticsController;
 use ExamHub\Analytics\Modules\Reports\Presentation\ReportsController;
 use ExamHub\Analytics\Modules\Psychometrics\Application\PsychometricService;
+use ExamHub\Analytics\Modules\Psychometrics\Application\ClassicalTestReportService;
+use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
 use ExamHub\Analytics\Modules\Psychometrics\Domain\HistoricalResponseMatrixBuilder;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\ClassicalItemStatistics;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\ClassicalTestStatistics;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\DistractorAndCorrelationStatistics;
 use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\RoutinePsychometricRepository;
+use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\HttpInvalidatedStudentLookup;
 use ExamHub\Analytics\Modules\Psychometrics\Presentation\PsychometricController;
 use ExamHub\Analytics\Shared\AnalyticsRowMapper;
 use ExamHub\Contracts\Auth\HybridTokenSessionVerifier;
@@ -41,8 +47,13 @@ final class AnalyticsApplicationFactory
      *   telemetry: TelemetryPublisher
      * }
      */
-    public static function create(ServiceConfig $config, RoutineGateway $gateway): array
+    public static function create(
+        ServiceConfig $config,
+        RoutineGateway $gateway,
+        ?InvalidatedStudentLookup $invalidatedStudentLookup = null,
+    ): array
     {
+        $httpTransport = new CurlHttpTransport();
         $crypto = new AesGcmCrypto($config->encryptionKey);
         $normalizer = new ValueNormalizer();
         $decoder = new EncryptedFieldDecoder($crypto, $normalizer);
@@ -53,10 +64,17 @@ final class AnalyticsApplicationFactory
 
         $reportRepository = new RoutineReportRepository($gateway, $mapper);
         $reportService = new ReportService($reportRepository, $dataService, new QuestionAnalyticsCalculator());
-        $psychometricService = new PsychometricService(
-            new RoutinePsychometricRepository($gateway),
-            new HistoricalResponseMatrixBuilder(),
+        $psychometricRepository = new RoutinePsychometricRepository($gateway);
+        $matrixBuilder = new HistoricalResponseMatrixBuilder();
+        $psychometricService = new PsychometricService($psychometricRepository, $matrixBuilder);
+        $classicalTestReportService = new ClassicalTestReportService(
+            $psychometricRepository,
+            $matrixBuilder,
+            new ClassicalItemStatistics(),
+            new ClassicalTestStatistics(),
+            new DistractorAndCorrelationStatistics(),
         );
+        $invalidatedStudentLookup ??= new HttpInvalidatedStudentLookup($config, $httpTransport);
 
         $docsService = new ApiDocsVerificationService();
 
@@ -68,10 +86,9 @@ final class AnalyticsApplicationFactory
             new ReportsController($reportService),
             new DataController($dataService),
             new DocsController($docsService),
-            new PsychometricController($psychometricService),
+            new PsychometricController($psychometricService, $classicalTestReportService, $invalidatedStudentLookup),
         );
 
-        $httpTransport = new CurlHttpTransport();
         $tokenVerifier = new HybridTokenSessionVerifier(
             $config,
             new JwtService($config->jwtSecret),

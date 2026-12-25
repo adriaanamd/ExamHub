@@ -33,6 +33,21 @@ final class ViolationCaseService
         return $this->repository->findByExam($examId);
     }
 
+    /** @return array<int, string> */
+    public function getInvalidatedStudentIdsForOwner(string $examId, string $userId, string $role): array
+    {
+        if (!in_array($role, ['admin', 'teacher'], true)
+            || !$this->validUuid($examId) || !$this->validUuid($userId)) {
+            throw new ApiException(422, 'Invalidated attempt lookup identity is invalid.');
+        }
+        return $this->repository->findInvalidatedStudentIdsForOwner($examId, $userId, $role);
+    }
+
+    private function validUuid(string $value): bool
+    {
+        return preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i', $value) === 1;
+    }
+
     /**
      * @return array<string, mixed>
      */

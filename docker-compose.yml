@@ -48,12 +48,14 @@ services:
       - ./examhub-backend/database/app_015_adaptive_item_claims.sql:/docker-entrypoint-initdb.d/15-app_015_adaptive_item_claims.sql:ro
       - ./examhub-backend/database/app_016_psychometric_api.sql:/docker-entrypoint-initdb.d/16-app_016_psychometric_api.sql:ro
       - ./examhub-backend/database/app_017_adaptive_configuration.sql:/docker-entrypoint-initdb.d/17-app_017_adaptive_configuration.sql:ro
-      - ./examhub-backend/database/logs_001_logging_routines.sql:/docker-entrypoint-initdb.d/18-logs_001_logging_routines.sql:ro
-      - ./examhub-backend/database/logs_002_migrate_add_exam_violations.sql:/docker-entrypoint-initdb.d/19-logs_002_migrate_add_exam_violations.sql:ro
-      - ./examhub-backend/database/logs_003_migrate_add_violation_cases.sql:/docker-entrypoint-initdb.d/20-logs_003_migrate_add_violation_cases.sql:ro
-      - ./examhub-backend/database/logs_004_migrate_fix_violation_case_procedures.sql:/docker-entrypoint-initdb.d/21-logs_004_migrate_fix_violation_case_procedures.sql:ro
-      - ./examhub-backend/database/logs_005_admin_log_read_models.sql:/docker-entrypoint-initdb.d/22-logs_005_admin_log_read_models.sql:ro
-      - ./examhub-backend/database/logs_006_adaptive_exam_audit.sql:/docker-entrypoint-initdb.d/23-logs_006_adaptive_exam_audit.sql:ro
+      - ./examhub-backend/database/app_018_psychometric_attempt_student.sql:/docker-entrypoint-initdb.d/18-app_018_psychometric_attempt_student.sql:ro
+      - ./examhub-backend/database/logs_001_logging_routines.sql:/docker-entrypoint-initdb.d/19-logs_001_logging_routines.sql:ro
+      - ./examhub-backend/database/logs_002_migrate_add_exam_violations.sql:/docker-entrypoint-initdb.d/20-logs_002_migrate_add_exam_violations.sql:ro
+      - ./examhub-backend/database/logs_003_migrate_add_violation_cases.sql:/docker-entrypoint-initdb.d/21-logs_003_migrate_add_violation_cases.sql:ro
+      - ./examhub-backend/database/logs_004_migrate_fix_violation_case_procedures.sql:/docker-entrypoint-initdb.d/22-logs_004_migrate_fix_violation_case_procedures.sql:ro
+      - ./examhub-backend/database/logs_005_admin_log_read_models.sql:/docker-entrypoint-initdb.d/23-logs_005_admin_log_read_models.sql:ro
+      - ./examhub-backend/database/logs_006_adaptive_exam_audit.sql:/docker-entrypoint-initdb.d/24-logs_006_adaptive_exam_audit.sql:ro
+      - ./examhub-backend/database/logs_007_psychometric_invalidation_lookup.sql:/docker-entrypoint-initdb.d/25-logs_007_psychometric_invalidation_lookup.sql:ro
     networks:
       - examhub_internal
     healthcheck:

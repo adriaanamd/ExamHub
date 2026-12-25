@@ -7,7 +7,7 @@ namespace ExamHub\Analytics\Modules\Psychometrics\Domain;
 final class DistractorAndCorrelationStatistics
 {
     /**
-     * @param array<int, array{option: ?string, correct: bool, totalScore: float|int}> $responses
+     * @param array<int, array{option: ?string, correct: bool|null, totalScore: float|int}> $responses
      * @param array<int, string> $options
      * @return array{validN: int, omittedN: int, omissionRate: ?float, options: array<int, array{option: string, count: int, frequency: ?float}>, correctedPointBiserial: ?float}
      */
@@ -20,29 +20,34 @@ final class DistractorAndCorrelationStatistics
                 $counts[$key] = 0;
             }
         }
-        $valid = [];
+        $validN = 0;
+        $validCorrectness = [];
         $omitted = 0;
         foreach ($responses as $response) {
-            if (!is_bool($response['correct'] ?? null) || !is_numeric($response['totalScore'] ?? null)) {
+            if (!is_numeric($response['totalScore'] ?? null)) {
                 continue;
             }
             $totalScore = (float) $response['totalScore'];
             if (!is_finite($totalScore)) {
                 continue;
             }
+            $validN++;
             $option = is_string($response['option'] ?? null) ? trim($response['option']) : '';
             if ($option === '') {
                 $omitted++;
             } else {
                 $counts[$option] = (int) ($counts[$option] ?? 0) + 1;
             }
-            $valid[] = ['correct' => $response['correct'] ? 1.0 : 0.0, 'correctedTotal' => $totalScore - ($response['correct'] ? 1.0 : 0.0)];
+            if (is_bool($response['correct'] ?? null)) {
+                $correct = $response['correct'] ? 1.0 : 0.0;
+                $validCorrectness[] = ['correct' => $correct, 'correctedTotal' => $totalScore - $correct];
+            }
         }
 
-        $n = count($valid);
+        $n = $validN;
         $correlation = $this->pearson(
-            array_column($valid, 'correct'),
-            array_column($valid, 'correctedTotal'),
+            array_column($validCorrectness, 'correct'),
+            array_column($validCorrectness, 'correctedTotal'),
         );
         $optionRows = [];
         foreach ($counts as $option => $count) {

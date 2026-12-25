@@ -74,6 +74,7 @@ final class GatewayRouteCatalog
             ['method' => 'GET', 'path' => '/api/psychometrics/constructs', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'POST', 'path' => '/api/psychometrics/constructs', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'GET', 'path' => '/api/psychometrics/constructs/{id}/items', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
+            ['method' => 'GET', 'path' => '/api/psychometrics/exams/{id}/classical', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'POST', 'path' => '/api/psychometrics/constructs/{id}/calibrations', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'GET', 'path' => '/api/psychometrics/calibrations/{id}', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
 

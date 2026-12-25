@@ -197,4 +197,22 @@ export const API_ENDPOINTS: EndpointDoc[] = [
       byClass: [{ classId: 'c1', className: 'Mathematics 101', passed: 7, failed: 2, passRate: 77.8 }],
     },
   },
+  {
+    id: 'psychometrics-classical-exam',
+    method: 'GET',
+    path: '/api/psychometrics/exams/{exam_id}/classical',
+    group: 'Psychometrics',
+    description: 'Teacher/admin only. Returns CTT item difficulty, upper/lower discrimination, corrected point-biserial, distractor counts, omission rates, reliability, and measurement error. Optional query parameters: missingPolicy=exclude_attempt|incorrect and groupFraction (default 0.27). Reviewed invalidations are excluded through the Integrity service.',
+    auth: true,
+    role: 'admin / teacher',
+    responseExample: {
+      examId: 'e1',
+      attemptCount: 32,
+      usableAttemptCount: 31,
+      excludedInvalidatedAttemptCount: 1,
+      test: { attemptN: 28, itemN: 12, mean: 7.4, median: 8, variance: 2.1, standardDeviation: 1.45, kr20: 0.79, cronbachAlpha: 0.8, sem: 0.65, missingPolicy: 'exclude_attempt', warning: null },
+      items: [{ itemId: 'q1', validN: 31, difficulty: 0.68, difficultyConfidenceInterval95: { lower: 0.51, upper: 0.81 }, discrimination: 0.42, correctedPointBiserial: 0.39, omittedN: 2 }],
+      warnings: [],
+    },
+  },
 ];
