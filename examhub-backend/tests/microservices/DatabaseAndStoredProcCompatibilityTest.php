@@ -363,6 +363,131 @@ PHP);
             . json_encode(['processed' => $processedCalibration, 'stored' => $workerResult], JSON_THROW_ON_ERROR);
     }
 
+    $createLifecycleFixture = static function (string $runId, string $itemId, string $revision, int $validN) use (
+        $appPdo,
+        $apiConstructId,
+        $teacherUser,
+    ): void {
+        $appPdo->prepare(
+            'INSERT INTO psychometric_calibration_runs '
+            . '(id, construct_id, requested_by, model, status, dataset_sha256, configuration_json, sample_size) '
+            . 'VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $runId,
+            $apiConstructId,
+            $teacherUser['id'],
+            'rasch',
+            'converged',
+            hash('sha256', $runId),
+            json_encode(['minimumSampleSize' => 200], JSON_THROW_ON_ERROR),
+            200,
+        ]);
+        $appPdo->prepare(
+            'INSERT INTO psychometric_item_calibrations '
+            . '(calibration_run_id, item_id, item_revision_sha256, difficulty_b, discrimination_a, guessing_c, '
+            . 'difficulty_se, valid_response_count, standard_error_json, fit_statistics_json, eligibility) '
+            . 'VALUES (?, ?, ?, 0.25, 1.0, 0.0, 0.2, ?, JSON_OBJECT(\'difficulty\', 0.2), JSON_OBJECT(), \'provisional\')'
+        )->execute([$runId, $itemId, $revision, $validN]);
+    };
+
+    $firstLifecycleRunId = '10000000-0000-4000-8000-000000000080';
+    $secondLifecycleRunId = '10000000-0000-4000-8000-000000000081';
+    $firstLifecycleItemId = 'lifecycle-item-first';
+    $secondLifecycleItemId = 'lifecycle-item-second';
+    $firstLifecycleRevision = str_repeat('1', 64);
+    $secondLifecycleRevision = str_repeat('2', 64);
+    $insufficientLifecycleRunId = '10000000-0000-4000-8000-000000000082';
+    $insufficientLifecycleItemId = 'lifecycle-item-insufficient';
+    $insufficientLifecycleRevision = str_repeat('3', 64);
+    $createLifecycleFixture($firstLifecycleRunId, $firstLifecycleItemId, $firstLifecycleRevision, 200);
+    $createLifecycleFixture($secondLifecycleRunId, $secondLifecycleItemId, $secondLifecycleRevision, 200);
+    $createLifecycleFixture($insufficientLifecycleRunId, $insufficientLifecycleItemId, $insufficientLifecycleRevision, 199);
+    $firstReview = $appGateway->call('sp_psychometric_calibration_item_review_for_user', [
+        $firstLifecycleRunId,
+        $firstLifecycleItemId,
+        $firstLifecycleRevision,
+        'eligible',
+        'Reviewed item parameters and uncertainty.',
+        'teacher',
+        $teacherUser['id'],
+    ])[0] ?? null;
+    $secondReview = $appGateway->call('sp_psychometric_calibration_item_review_for_user', [
+        $secondLifecycleRunId,
+        $secondLifecycleItemId,
+        $secondLifecycleRevision,
+        'eligible',
+        'Reviewed replacement calibration.',
+        'teacher',
+        $teacherUser['id'],
+    ])[0] ?? null;
+    $insufficientReview = $appGateway->call('sp_psychometric_calibration_item_review_for_user', [
+        $insufficientLifecycleRunId,
+        $insufficientLifecycleItemId,
+        $insufficientLifecycleRevision,
+        'eligible',
+        'This item has too few observed responses.',
+        'teacher',
+        $teacherUser['id'],
+    ])[0] ?? null;
+    $insufficientActivation = $appGateway->call('sp_psychometric_calibration_activate_for_user', [
+        $insufficientLifecycleRunId,
+        'No items passed review.',
+        'teacher',
+        $teacherUser['id'],
+    ])[0] ?? null;
+    $firstActivation = $appGateway->call('sp_psychometric_calibration_activate_for_user', [
+        $firstLifecycleRunId,
+        'First run approved after item-level review.',
+        'teacher',
+        $teacherUser['id'],
+    ])[0] ?? null;
+    $secondActivation = $appGateway->call('sp_psychometric_calibration_activate_for_user', [
+        $secondLifecycleRunId,
+        'Second run approved after item-level review.',
+        'teacher',
+        $teacherUser['id'],
+    ])[0] ?? null;
+    $rollback = $appGateway->call('sp_psychometric_calibration_rollback_for_user', [
+        $apiConstructId,
+        'Revert to the previous reviewed version.',
+        'teacher',
+        $teacherUser['id'],
+    ])[0] ?? null;
+    $lifecycleConstruct = $appPdo->prepare(
+        'SELECT active_calibration_run_id AS activeRunId, previous_calibration_run_id AS previousRunId '
+        . 'FROM psychometric_constructs WHERE id = ?'
+    );
+    $lifecycleConstruct->execute([$apiConstructId]);
+    $lifecyclePointer = $lifecycleConstruct->fetch(PDO::FETCH_ASSOC) ?: [];
+    $lifecycleEventCount = $appPdo->prepare(
+        'SELECT COUNT(*) FROM psychometric_calibration_lifecycle_events WHERE construct_id = ?'
+    );
+    $lifecycleEventCount->execute([$apiConstructId]);
+    if (($firstReview['outcome'] ?? '') !== 'reviewed'
+        || ($secondReview['outcome'] ?? '') !== 'reviewed'
+        || ($insufficientReview['outcome'] ?? '') !== 'item_not_eligible'
+        || ($insufficientActivation['outcome'] ?? '') !== 'no_eligible_items'
+        || ($firstActivation['outcome'] ?? '') !== 'activated'
+        || ($secondActivation['previousCalibrationRunId'] ?? '') !== $firstLifecycleRunId
+        || ($rollback['outcome'] ?? '') !== 'rolled_back'
+        || ($lifecyclePointer['activeRunId'] ?? '') !== $firstLifecycleRunId
+        || ($lifecyclePointer['previousRunId'] ?? null) !== null
+        || (int) $lifecycleEventCount->fetchColumn() !== 3) {
+        $failures[] = 'Calibration review, activation, and rollback did not preserve version history transactionally.';
+    }
+    $unauthorizedReview = $appGateway->call('sp_psychometric_calibration_item_review_for_user', [
+        $firstLifecycleRunId,
+        $firstLifecycleItemId,
+        $firstLifecycleRevision,
+        'eligible',
+        null,
+        'teacher',
+        '10000000-0000-4000-8000-000000000099',
+    ])[0] ?? null;
+    if (($unauthorizedReview['outcome'] ?? '') !== 'not_found') {
+        $failures[] = 'Calibration item review exposed or modified another teacher’s construct.';
+    }
+
     $constructId = '10000000-0000-4000-8000-000000000001';
     $calibrationId = '10000000-0000-4000-8000-000000000002';
     $appPdo->prepare('INSERT INTO psychometric_constructs (id, owner_user_id, construct_key, display_name, subject, status) VALUES (?, ?, ?, ?, ?, ?)')
