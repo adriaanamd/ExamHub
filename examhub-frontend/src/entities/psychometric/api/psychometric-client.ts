@@ -35,6 +35,42 @@ export interface CalibrationRun {
   failureDetail?: string | null;
 }
 
+export interface AdaptiveSessionStart {
+  sessionId: string;
+  examId: string;
+  state: 'active' | 'completed' | 'invalidated' | string;
+  startedAt?: string;
+  deadlineAt?: string;
+}
+
+export interface AdaptiveStudentItem {
+  id: string;
+  text: string;
+  type: 'mcq' | 'short_answer' | 'essay' | string;
+  options?: string[];
+  topic?: string | null;
+  learningObjective?: string | null;
+}
+
+export interface AdaptiveNextResponse {
+  status: 'item' | 'completed' | 'invalidated' | 'exhausted' | string;
+  sessionId: string;
+  item?: AdaptiveStudentItem;
+  administeredCount?: number;
+  stoppingReason?: string;
+  resultReleased?: boolean;
+  result?: {
+    rawPercentage?: number | null;
+    correctCount?: number;
+    administeredCount?: number;
+    ability?: number;
+    abilityStandardError?: number;
+    scaledScore?: number;
+    scaledStandardError?: number;
+    precisionMet?: boolean;
+  } | null;
+}
+
 export const psychometricApi = {
   listConstructs: () => request<PsychometricConstruct[]>('GET', '/psychometrics/constructs', undefined, true),
 
@@ -56,5 +92,20 @@ export const psychometricApi = {
   publishAdaptiveConfiguration: (examId: string) =>
     request<AdaptiveConfiguration & { feasibility: NonNullable<AdaptiveConfiguration['feasibilityReport']> }>(
       'POST', `/exams/${encodeURIComponent(examId)}/adaptive-config/publish`, {}, true,
+    ),
+
+  startAdaptiveSession: (examId: string) =>
+    request<AdaptiveSessionStart>('POST', '/adaptive-sessions/start', { examId }, true),
+
+  getAdaptiveNext: (sessionId: string) =>
+    request<AdaptiveNextResponse>('GET', `/adaptive-sessions/${encodeURIComponent(sessionId)}/next`, undefined, true),
+
+  submitAdaptiveResponse: (sessionId: string, itemId: string, response: unknown, idempotencyKey: string) =>
+    request<{ status: 'accepted' | 'duplicate'; itemId: string }>(
+      'POST',
+      `/adaptive-sessions/${encodeURIComponent(sessionId)}/responses`,
+      { itemId, response },
+      true,
+      { 'Idempotency-Key': idempotencyKey },
     ),
 };

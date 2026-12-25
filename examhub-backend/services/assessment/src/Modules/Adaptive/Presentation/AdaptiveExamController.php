@@ -37,6 +37,13 @@ final class AdaptiveExamController
     /** @param array<string, mixed> $user @return array{status: int, data: array<string, mixed>} */
     public function startSession(Request $request, array $user): array
     {
-        return ['status' => 201, 'data' => $this->sessionStartService->start($user, (string) ($request->body['examId'] ?? ''))];
+        $session = $this->sessionStartService->start($user, (string) ($request->body['examId'] ?? ''));
+        return ['status' => 201, 'data' => [
+            'sessionId' => (string) ($session['sessionId'] ?? ''),
+            'examId' => (string) ($session['examId'] ?? ''),
+            'state' => (string) ($session['state'] ?? ''),
+            'startedAt' => $session['startedAt'] ?? null,
+            'deadlineAt' => $session['deadlineAt'] ?? null,
+        ]];
     }
 }

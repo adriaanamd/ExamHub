@@ -14,6 +14,7 @@ const StudentResults = lazy(() => import('@/app/providers/route-pages/student/St
 const StudentClasses = lazy(() => import('@/app/providers/route-pages/student/StudentClasses').then(m => ({ default: m.StudentClasses })));
 const StudentProfile = lazy(() => import('@/app/providers/route-pages/student/StudentProfile').then(m => ({ default: m.StudentProfile })));
 const TakeExam = lazy(() => import('@/app/providers/route-pages/student/TakeExam').then(m => ({ default: m.TakeExam })));
+const AdaptiveExam = lazy(() => import('@/pages/student/AdaptiveExam').then(m => ({ default: m.AdaptiveExam })));
 
 const TeacherLayout = lazy(() => import('@/app/providers/role-layouts').then(m => ({ default: m.TeacherLayout })));
 const TeacherDashboard = lazy(() => import('@/app/providers/teacher-dashboard-page').then(m => ({ default: m.TeacherDashboardPage })));
@@ -59,6 +60,7 @@ export function createAppRouter() {
         { path: 'classes', Component: StudentClasses },
         { path: 'profile', Component: StudentProfile },
         { path: 'take-exam/:examId', Component: TakeExam },
+        { path: 'adaptive/:examId', Component: AdaptiveExam },
       ],
     },
     {

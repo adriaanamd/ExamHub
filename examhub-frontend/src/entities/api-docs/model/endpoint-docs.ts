@@ -216,6 +216,17 @@ export const API_ENDPOINTS: EndpointDoc[] = [
     },
   },
   {
+    id: 'adaptive-session-start',
+    method: 'POST',
+    path: '/api/adaptive-sessions/start',
+    group: 'Adaptive Examinations',
+    description: 'Student only. Initialize or recover the student’s durable adaptive session under the published exam window and applicable accommodation. The response contains session timing only, not ability state.',
+    auth: true,
+    role: 'student',
+    requestBody: { examId: { type: 'string', required: true, description: 'Published adaptive examination id' } },
+    responseExample: { sessionId: 'session-1', examId: 'e1', state: 'active', startedAt: '2026-04-22T10:00:00Z', deadlineAt: '2026-04-22T11:00:00Z' },
+  },
+  {
     id: 'adaptive-session-next',
     method: 'GET',
     path: '/api/adaptive-sessions/{session_id}/next',

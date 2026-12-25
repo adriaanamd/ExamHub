@@ -353,7 +353,9 @@ try {
     );
     $recoverableSessionId = (string) ($adaptiveStarted['data']['sessionId'] ?? '');
     if ($adaptiveConfigDraft['status'] !== 200 || $adaptiveConfigPublished['status'] !== 200
-        || $adaptiveStarted['status'] !== 201 || $recoverableSessionId === '') {
+        || $adaptiveStarted['status'] !== 201 || $recoverableSessionId === ''
+        || array_key_exists('currentAbility', $adaptiveStarted['data'] ?? [])
+        || array_key_exists('posteriorVariance', $adaptiveStarted['data'] ?? [])) {
         throw new RuntimeException('Adaptive exam configuration publication or student session initialization failed: '
             . json_encode([$adaptiveConfigDraft, $adaptiveConfigPublished, $adaptiveStarted], JSON_THROW_ON_ERROR));
     }

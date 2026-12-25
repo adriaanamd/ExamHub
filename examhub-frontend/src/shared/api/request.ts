@@ -7,8 +7,9 @@ export async function request<T>(
   path: string,
   body?: unknown,
   auth = false,
+  extraHeaders: Record<string, string> = {},
 ): Promise<T> {
-  const headers = getAuthHeaders(auth);
+  const headers = { ...getAuthHeaders(auth), ...extraHeaders };
 
   const response = await fetch(`${PHP_BASE_URL}${path}`, {
     method,
