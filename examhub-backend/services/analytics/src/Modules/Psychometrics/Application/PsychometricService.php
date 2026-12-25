@@ -11,6 +11,9 @@ use ExamHub\SharedKernel\Support\ApiException;
 
 final class PsychometricService
 {
+    /** Operational guards only; they are not universal statistical sufficiency thresholds. */
+    private const MODEL_MINIMUM_SAMPLE_SIZE = ['rasch' => 200, '2pl' => 500, '3pl' => 1000];
+
     public function __construct(
         private PsychometricRepository $repository,
         private HistoricalResponseMatrixBuilder $matrixBuilder,
@@ -63,6 +66,7 @@ final class PsychometricService
         if (!in_array($model, ['rasch', '2pl', '3pl'], true)) {
             throw new ApiException(422, 'Calibration model must be rasch, 2pl, or 3pl.');
         }
+        $minimumSampleSize = self::MODEL_MINIMUM_SAMPLE_SIZE[$model];
         $construct = $this->repository->findConstruct($constructId, $role, $userId);
         if ($construct === null) {
             throw new ApiException(404, 'Psychometric construct was not found for this owner.');
@@ -113,8 +117,12 @@ final class PsychometricService
                 $responseRows[] = $row;
             }
         }
-        if ($items === [] || count($responseRows) < 200) {
-            throw new ApiException(422, 'Calibration requires at least 200 completed attempts with scorable responses; this is an operational safeguard for the current worker.');
+        if ($items === [] || count($responseRows) < $minimumSampleSize) {
+            throw new ApiException(422, sprintf(
+                'Calibration model %s requires at least %d completed attempts with scorable responses under the current operational safeguard.',
+                $model,
+                $minimumSampleSize,
+            ));
         }
         if (count($items) > 5000 || count($responseRows) > 100000
             || count($items) * count($responseRows) > 5000000) {
@@ -139,7 +147,7 @@ final class PsychometricService
             'itemIds' => array_column($items, 'itemId'),
             'revisionByItem' => $revisionByItem,
             'quadratureOrder' => 21,
-            'minimumSampleSize' => 200,
+            'minimumSampleSize' => $minimumSampleSize,
             'latentPrior' => ['distribution' => 'normal', 'mean' => 0.0, 'standardDeviation' => 1.0],
             'excludedInvalidatedAttemptCount' => $excludedInvalidatedAttemptCount,
         ];

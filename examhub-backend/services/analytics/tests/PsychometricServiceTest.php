@@ -64,6 +64,58 @@ if (!is_string($encryptedDataset) || str_contains($encryptedDataset, 'attempt-0'
     fwrite(STDERR, "Calibration payload did not encrypt an anonymized response matrix.\n");
     exit(1);
 }
+$insufficientTwoPl = false;
+try {
+    $service->enqueueCalibration(['id' => 'teacher-1', 'role' => 'teacher'], 'construct-1', ['examId' => 'exam-1', 'model' => '2pl']);
+} catch (ApiException $exception) {
+    $insufficientTwoPl = $exception->status === 422;
+}
+if (!$insufficientTwoPl) {
+    fwrite(STDERR, "2PL calibration did not enforce its higher operational sample safeguard.\n");
+    exit(1);
+}
+$modelAttempts = [];
+for ($i = 0; $i < 1000; $i++) {
+    $modelAttempts[] = ['id' => 'model-attempt-' . $i, 'studentId' => 'model-student-' . $i, 'examId' => 'exam-1', 'status' => 'submitted', 'answers' => [
+        ['questionId' => 'q1', 'answer' => $i % 2 === 0 ? 'A' : 'B'],
+    ]];
+}
+$repository->attempts = array_slice($modelAttempts, 0, 500);
+$twoPlRun = $service->enqueueCalibration(
+    ['id' => 'teacher-1', 'role' => 'teacher'],
+    'construct-1',
+    ['examId' => 'exam-1', 'model' => '2pl'],
+);
+if (($twoPlRun['model'] ?? '') !== '2pl'
+    || (json_decode((string) ($twoPlRun['configurationJson'] ?? ''), true)['minimumSampleSize'] ?? 0) !== 500) {
+    fwrite(STDERR, "2PL calibration did not persist its configured sample safeguard.\n");
+    exit(1);
+}
+$insufficientThreePl = false;
+try {
+    $service->enqueueCalibration(
+        ['id' => 'teacher-1', 'role' => 'teacher'],
+        'construct-1',
+        ['examId' => 'exam-1', 'model' => '3pl'],
+    );
+} catch (ApiException $exception) {
+    $insufficientThreePl = $exception->status === 422;
+}
+if (!$insufficientThreePl) {
+    fwrite(STDERR, "3PL calibration did not enforce its higher operational sample safeguard.\n");
+    exit(1);
+}
+$repository->attempts = $modelAttempts;
+$threePlRun = $service->enqueueCalibration(
+    ['id' => 'teacher-1', 'role' => 'teacher'],
+    'construct-1',
+    ['examId' => 'exam-1', 'model' => '3pl'],
+);
+if (($threePlRun['model'] ?? '') !== '3pl'
+    || (json_decode((string) ($threePlRun['configurationJson'] ?? ''), true)['minimumSampleSize'] ?? 0) !== 1000) {
+    fwrite(STDERR, "3PL calibration did not persist its configured sample safeguard.\n");
+    exit(1);
+}
 $repository->exam = ['id' => 'exam-1', 'subject' => 'Mathematics', 'questions' => [
     ['id' => 'q1', 'text' => 'Choose A', 'type' => 'mcq', 'correctAnswer' => 'A', 'marks' => 1, 'topic' => 'Algebra', 'options' => ['A', 'B']],
     ['id' => 'q2', 'text' => 'Choose X', 'type' => 'mcq', 'correctAnswer' => 'X', 'marks' => 1, 'topic' => 'Geometry', 'options' => ['X', 'Y']],
