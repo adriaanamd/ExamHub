@@ -6,6 +6,8 @@ namespace ExamHub\Assessment\Bootstrap;
 
 use ExamHub\Assessment\Modules\Accommodations\Presentation\AccommodationRoutes;
 use ExamHub\Assessment\Modules\Accommodations\Presentation\AccommodationsController;
+use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveExamController;
+use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveRoutes;
 use ExamHub\Assessment\Modules\Classes\Presentation\ClassRoutes;
 use ExamHub\Assessment\Modules\Classes\Presentation\ClassesController;
 use ExamHub\Assessment\Modules\Exams\Presentation\ExamRoutes;
@@ -23,11 +25,13 @@ final class ModuleRegistry
         AccommodationsController $accommodationsController,
         ExamsController $examsController,
         ResultsController $resultsController,
+        AdaptiveExamController $adaptiveExamController,
     ): void {
         HealthRoutes::register($router, $healthController);
         ClassRoutes::register($router, $classesController);
         AccommodationRoutes::register($router, $accommodationsController);
         ExamRoutes::register($router, $examsController);
         ResultRoutes::register($router, $resultsController);
+        AdaptiveRoutes::register($router, $adaptiveExamController);
     }
 }

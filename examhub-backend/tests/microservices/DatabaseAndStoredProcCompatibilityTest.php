@@ -288,12 +288,50 @@ try {
     }
 
     $recoverableSessionId = '10000000-0000-4000-8000-000000000004';
-    $appPdo->prepare('INSERT INTO adaptive_exam_sessions (id, exam_id, student_id, construct_id, calibration_run_id, item_bank_revision_sha256, configuration_json, state, ability_estimator, current_ability, posterior_variance, administered_count, active_item_id, item_sequence_json, content_state_json, exposure_decisions_json, deadline_ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$recoverableSessionId, $examId, $studentUser['id'], $constructId, $calibrationId, str_repeat('c', 64), json_encode(['priorMean' => 0, 'priorStandardDeviation' => 1, 'exposureWindow' => 'default']), 'active', 'eap', 0.0, 1.0, 0, null, '[]', '{}', '[]', gmdate('Y-m-d H:i:s', time() + 3600)]);
-    $claim = $adaptiveRepository->claimNextItem($recoverableSessionId, (string) $studentUser['id'], 0, 'q-1', $itemRevision, 'default', 2);
+    $recoverableExamResp = $assessment['router']->dispatch(
+        new Request('POST', '/exams', [], [
+            'title' => 'Recovery Exam', 'description' => 'Adaptive recovery fixture', 'classId' => $classId,
+            'duration' => 60, 'totalMarks' => 10, 'passingMarks' => 5,
+            'startDate' => gmdate('Y-m-d H:i:s', time() - 300),
+            'endDate' => gmdate('Y-m-d H:i:s', time() + 3600), 'status' => 'published',
+            'questions' => [['id' => 'recovery-q-1', 'text' => 'Capital of France?', 'type' => 'mcq', 'topic' => 'Geo', 'marks' => 10, 'options' => ['Paris', 'Rome'], 'correctAnswer' => 'Paris']],
+        ]),
+        static fn (): array => $teacherUser,
+    );
+    $recoverableExamId = (string) ($recoverableExamResp['data']['id'] ?? '');
+    $recoverableQuestionsJson = $appPdo->prepare('SELECT questions_json FROM exams WHERE id = ?');
+    $recoverableQuestionsJson->execute([$recoverableExamId]);
+    $recoverableQuestions = json_decode((string) $recoverableQuestionsJson->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+    $recoverableItemRevision = hash('sha256', json_encode($recoverableQuestions[0], JSON_THROW_ON_ERROR));
+    $appPdo->prepare('INSERT INTO psychometric_item_calibrations (calibration_run_id, item_id, item_revision_sha256, difficulty_b, discrimination_a, valid_response_count, eligibility) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$calibrationId, 'recovery-q-1', $recoverableItemRevision, 0.2, 1.0, 20, 'eligible']);
+    $adaptiveConfigDraft = $assessment['router']->dispatch(
+        new Request('PUT', "/exams/{$recoverableExamId}/adaptive-config", [], [
+            'constructId' => $constructId, 'calibrationRunId' => $calibrationId,
+            'minimumLength' => 1, 'maximumLength' => 1, 'durationSeconds' => 3600,
+            'precisionTarget' => 0.25, 'maximumExposure' => 2,
+            'topicQuotas' => ['Geo' => ['minimum' => 1, 'maximum' => 1]],
+        ]),
+        static fn (): array => $teacherUser,
+    );
+    $adaptiveConfigPublished = $assessment['router']->dispatch(
+        new Request('POST', "/exams/{$recoverableExamId}/adaptive-config/publish", [], []),
+        static fn (): array => $teacherUser,
+    );
+    $adaptiveStarted = $assessment['router']->dispatch(
+        new Request('POST', '/adaptive-sessions/start', [], ['examId' => $recoverableExamId]),
+        static fn (): array => $studentUser,
+    );
+    $recoverableSessionId = (string) ($adaptiveStarted['data']['sessionId'] ?? '');
+    if ($adaptiveConfigDraft['status'] !== 200 || $adaptiveConfigPublished['status'] !== 200
+        || $adaptiveStarted['status'] !== 201 || $recoverableSessionId === '') {
+        throw new RuntimeException('Adaptive exam configuration publication or student session initialization failed: '
+            . json_encode([$adaptiveConfigDraft, $adaptiveConfigPublished, $adaptiveStarted], JSON_THROW_ON_ERROR));
+    }
+    $claim = $adaptiveRepository->claimNextItem($recoverableSessionId, (string) $studentUser['id'], 0, 'recovery-q-1', $recoverableItemRevision, 'default', 2);
     $claimRetry = $adaptiveRepository->claimNextItem($recoverableSessionId, (string) $studentUser['id'], 0, 'different-item', str_repeat('a', 64), 'default', 2);
     if (($claim['status'] ?? '') !== 'claimed' || ($claimRetry['status'] ?? '') !== 'resumed'
-        || ($claimRetry['activeItemId'] ?? '') !== 'q-1') {
+        || ($claimRetry['activeItemId'] ?? '') !== 'recovery-q-1') {
         $failures[] = 'Concurrent adaptive next-item calls did not converge on the single claimed question.';
     }
     $expiredResult = $adaptiveFinalizer->finalize((string) $studentUser['id'], $recoverableSessionId, [

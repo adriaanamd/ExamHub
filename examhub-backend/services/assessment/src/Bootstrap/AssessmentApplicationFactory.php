@@ -6,6 +6,12 @@ namespace ExamHub\Assessment\Bootstrap;
 
 use ExamHub\Assessment\Modules\Accommodations\Application\StudentExamAccommodationService;
 use ExamHub\Assessment\Modules\Accommodations\Domain\AttemptWindowPolicy;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveConfigurationService;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveSessionStartService;
+use ExamHub\Assessment\Modules\Adaptive\Domain\ContentQuotaFeasibility;
+use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveExamConfigurationRepository;
+use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionStartRepository;
+use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveExamController;
 use ExamHub\Assessment\Modules\Accommodations\Infrastructure\RoutineAccommodationRepository;
 use ExamHub\Assessment\Modules\Accommodations\Presentation\AccommodationsController;
 use ExamHub\Assessment\Modules\Classes\Application\ClassService;
@@ -82,6 +88,12 @@ final class AssessmentApplicationFactory
             validator: new ExamPayloadValidator(),
             accommodationService: $accommodationService,
         );
+        $adaptiveConfigurationService = new AdaptiveConfigurationService(
+            new RoutineAdaptiveExamConfigurationRepository($gateway),
+            $examRepo,
+            new ContentQuotaFeasibility(),
+        );
+        $adaptiveSessionStartService = new AdaptiveSessionStartService(new RoutineAdaptiveSessionStartRepository($gateway));
         $resultService = new ResultService(
             crypto: $crypto,
             mapper: $mapper,
@@ -100,6 +112,7 @@ final class AssessmentApplicationFactory
             new AccommodationsController($accommodationService),
             new ExamsController($examService),
             new ResultsController($resultService),
+            new AdaptiveExamController($adaptiveConfigurationService, $adaptiveSessionStartService),
         );
 
         $tokenVerifier = new HybridTokenSessionVerifier(
