@@ -16,6 +16,7 @@ $tests = [
     __DIR__ . '/MarginalLikelihoodTest.php',
     __DIR__ . '/MaximumLikelihoodAbilityEstimatorTest.php',
     __DIR__ . '/MaximumAPosterioriAbilityEstimatorTest.php',
+    __DIR__ . '/ExpectedAPosterioriAbilityEstimatorTest.php',
     __DIR__ . '/AnalyticsUseCasesTest.php',
 ];
 
@@ -28,6 +29,7 @@ foreach ($tests as $test) {
 }
 
 fwrite(STDOUT, "All Analytics service tests passed.\n");
+
 
 
 
