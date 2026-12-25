@@ -17,6 +17,7 @@ from scipy.special import expit, logsumexp
 class Limits:
     max_students: int = 100_000
     max_items: int = 5_000
+    max_response_cells: int = 5_000_000
     max_iterations: int = 500
     min_calibration_n: int = 200
     quadrature_order: int = 21
@@ -40,6 +41,11 @@ def calibrate_rasch(payload: dict[str, Any], limits: Limits = Limits()) -> dict[
         raise ValueError("invalid_item_ids")
     if not isinstance(responses, list) or not responses or len(responses) > limits.max_students:
         raise ValueError("invalid_response_rows")
+    if (limits.max_students < 1 or limits.max_items < 1 or limits.max_iterations < 1
+            or limits.min_calibration_n < 1 or limits.max_response_cells < 1):
+        raise ValueError("calibration_resource_limits_out_of_bounds")
+    if len(responses) * len(item_ids) > limits.max_response_cells:
+        raise ValueError("response_matrix_exceeds_limit")
     if not all(isinstance(item_id, str) and item_id for item_id in item_ids):
         raise ValueError("invalid_item_ids")
     if len(set(item_ids)) != len(item_ids):

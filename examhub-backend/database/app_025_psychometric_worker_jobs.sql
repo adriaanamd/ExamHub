@@ -80,7 +80,11 @@ BEGIN
   JOIN psychometric_calibration_runs r ON r.id = a.calibration_run_id
   SET a.lease_started_ts = UTC_TIMESTAMP(), r.started_ts = UTC_TIMESTAMP()
   WHERE a.calibration_run_id = p_run_id AND r.status = 'running';
-  SELECT ROW_COUNT() AS renewed;
+  SELECT EXISTS (
+    SELECT 1 FROM psychometric_calibration_worker_attempts a
+    JOIN psychometric_calibration_runs r ON r.id = a.calibration_run_id
+    WHERE a.calibration_run_id = p_run_id AND r.status = 'running'
+  ) AS renewed;
 END$$
 
 CREATE PROCEDURE sp_psychometric_calibration_item_upsert(

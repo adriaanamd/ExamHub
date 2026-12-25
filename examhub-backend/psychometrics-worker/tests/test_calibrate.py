@@ -44,6 +44,13 @@ class RaschCalibrationTests(unittest.TestCase):
         self.assertEqual(output["items"][0]["difficulty"], -4.0)
         self.assertIsNone(output["items"][0]["difficultyStandardError"])
 
+    def test_rejects_response_cell_count_above_configured_limit(self):
+        with self.assertRaisesRegex(ValueError, "response_matrix_exceeds_limit"):
+            calibrate_rasch(
+                {"itemIds": ["i1", "i2"], "responses": [[1, 0], [0, 1]]},
+                Limits(min_calibration_n=1, max_response_cells=3),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

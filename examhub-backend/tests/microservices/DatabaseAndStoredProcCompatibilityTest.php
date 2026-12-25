@@ -9,6 +9,8 @@ require_once __DIR__ . '/../../services/analytics/bootstrap/autoload.php';
 require_once __DIR__ . '/../../services/integrity/bootstrap/autoload.php';
 
 use ExamHub\Analytics\Bootstrap\AnalyticsApplicationFactory;
+use ExamHub\Analytics\Modules\Psychometrics\Application\CalibrationJobProcessor;
+use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\PythonCalibrationProcess;
 use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
 use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsSnapshotLookup;
 use ExamHub\Assessment\Bootstrap\AssessmentApplicationFactory;
@@ -281,6 +283,75 @@ try {
     if (($claimedCalibration['id'] ?? '') !== '10000000-0000-4000-8000-000000000099'
         || $secondCalibrationClaim !== null || (int) $payloadAfterFailure->fetchColumn() !== 0) {
         $failures[] = 'Leased calibration claim or terminal payload cleanup failed on MariaDB.';
+    }
+    $workerRunId = '10000000-0000-4000-8000-000000000098';
+    $workerItemId = 'calibration-worker-fixture-item';
+    $workerRevision = str_repeat('b', 64);
+    $workerDatasetJson = json_encode([
+        'itemIds' => [$workerItemId],
+        'revisionByItem' => [$workerItemId => $workerRevision],
+        'responses' => [[1], [0]],
+    ], JSON_THROW_ON_ERROR);
+    $workerEncryptedDataset = (new AesGcmCrypto($config->encryptionKey))->encrypt($workerDatasetJson);
+    if ($workerEncryptedDataset === null) {
+        throw new RuntimeException('Calibration worker integration fixture could not be encrypted.');
+    }
+    $appGateway->call('sp_psychometric_calibration_enqueue_with_payload', [
+        $workerRunId, $apiConstructId, $teacherUser['id'], 'teacher', 'rasch',
+        hash('sha256', $workerDatasetJson), json_encode([
+            'minimumSampleSize' => 2, 'quadratureOrder' => 5,
+            'revisionByItem' => [$workerItemId => $workerRevision],
+        ], JSON_THROW_ON_ERROR), 2,
+        $workerEncryptedDataset['ciphertext'], $workerEncryptedDataset['iv'], $workerEncryptedDataset['tag'],
+    ]);
+    $workerScriptPath = tempnam(sys_get_temp_dir(), 'examhub-calibration-fixture-');
+    if (!is_string($workerScriptPath)) {
+        throw new RuntimeException('Could not allocate a PHP calibration fixture process.');
+    }
+    try {
+        file_put_contents($workerScriptPath, <<<'PHP'
+<?php
+$input = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
+$items = [];
+foreach ($input['itemIds'] as $itemId) {
+    $items[] = [
+        'itemId' => $itemId, 'difficulty' => 0.25, 'discrimination' => 1.0, 'guessing' => 0.0,
+        'difficultyStandardError' => 0.2, 'discriminationStandardError' => null,
+        'guessingStandardError' => null, 'validResponseCount' => 2, 'status' => 'provisional',
+    ];
+}
+echo json_encode([
+    'model' => $input['model'], 'converged' => true, 'iterations' => 3,
+    'convergenceDelta' => 0.000001, 'logLikelihood' => -1.25,
+    'warnings' => [], 'items' => $items,
+], JSON_THROW_ON_ERROR);
+PHP);
+        $workerProcessor = new CalibrationJobProcessor(
+            $appGateway,
+            new AesGcmCrypto($config->encryptionKey),
+            new PythonCalibrationProcess([PHP_BINARY], $workerScriptPath),
+        );
+        $processedCalibration = $workerProcessor->processNext();
+    } finally {
+        @unlink($workerScriptPath);
+    }
+    $workerResultStatement = $appPdo->prepare(
+        'SELECT r.status, r.failure_code AS failureCode, i.difficulty_b AS difficulty, i.difficulty_se AS difficultyStandardError, i.eligibility '
+        . 'FROM psychometric_calibration_runs r LEFT JOIN psychometric_item_calibrations i ON i.calibration_run_id = r.id '
+        . 'WHERE r.id = ?',
+    );
+    $workerResultStatement->execute([$workerRunId]);
+    $workerResult = $workerResultStatement->fetch(PDO::FETCH_ASSOC) ?: [];
+    $workerPayloadCheck = $appPdo->prepare('SELECT COUNT(*) FROM psychometric_calibration_payloads WHERE calibration_run_id = ?');
+    $workerPayloadCheck->execute([$workerRunId]);
+    if (($processedCalibration['status'] ?? '') !== 'converged'
+        || ($workerResult['status'] ?? '') !== 'converged'
+        || abs((float) ($workerResult['difficulty'] ?? 0.0) - 0.25) > 1e-12
+        || abs((float) ($workerResult['difficultyStandardError'] ?? 0.0) - 0.2) > 1e-12
+        || ($workerResult['eligibility'] ?? '') !== 'provisional'
+        || (int) $workerPayloadCheck->fetchColumn() !== 0) {
+        $failures[] = 'PHP worker result and terminal lifecycle did not persist against MariaDB: '
+            . json_encode(['processed' => $processedCalibration, 'stored' => $workerResult], JSON_THROW_ON_ERROR);
     }
 
     $constructId = '10000000-0000-4000-8000-000000000001';
