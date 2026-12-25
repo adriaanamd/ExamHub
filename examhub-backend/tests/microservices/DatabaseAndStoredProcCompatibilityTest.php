@@ -487,6 +487,65 @@ PHP);
     if (($unauthorizedReview['outcome'] ?? '') !== 'not_found') {
         $failures[] = 'Calibration item review exposed or modified another teacher’s construct.';
     }
+    $routedReview = $analytics['router']->dispatch(
+        new Request('PATCH', "/psychometrics/calibrations/{$firstLifecycleRunId}/items/{$firstLifecycleItemId}/lifecycle", [], [
+            'revisionSha256' => $firstLifecycleRevision,
+            'status' => 'eligible',
+            'reviewNotes' => 'Reviewed through the teacher API.',
+        ]),
+        static fn (): array => $teacherUser,
+    );
+    $routedActivation = $analytics['router']->dispatch(
+        new Request('POST', "/psychometrics/calibrations/{$secondLifecycleRunId}/activate", [], [
+            'reviewNotes' => 'Activate through the teacher API.',
+        ]),
+        static fn (): array => $teacherUser,
+    );
+    $routedRollback = $analytics['router']->dispatch(
+        new Request('POST', "/psychometrics/constructs/{$apiConstructId}/calibrations/rollback", [], [
+            'reviewNotes' => 'Rollback through the teacher API.',
+        ]),
+        static fn (): array => $teacherUser,
+    );
+    $constructListAfterRollback = $analytics['router']->dispatch(
+        new Request('GET', '/psychometrics/constructs', [], []),
+        static fn (): array => $teacherUser,
+    );
+    $routedConstruct = array_values(array_filter(
+        $constructListAfterRollback['data'] ?? [],
+        static fn (array $construct): bool => ($construct['id'] ?? '') === $apiConstructId,
+    ))[0] ?? [];
+    if ($routedReview['status'] !== 200
+        || ($routedReview['data']['eligibility'] ?? '') !== 'eligible'
+        || $routedActivation['status'] !== 200
+        || $routedRollback['status'] !== 200
+        || ($routedRollback['data']['activeCalibrationRunId'] ?? '') !== $firstLifecycleRunId
+        || ($routedConstruct['activeCalibrationRunId'] ?? '') !== $firstLifecycleRunId
+        || ($routedConstruct['previousCalibrationRunId'] ?? null) !== null) {
+        $failures[] = 'Owner-scoped calibration lifecycle routes or construct read models failed.';
+    }
+    $retireReviewedItem = $appGateway->call('sp_psychometric_calibration_item_review_for_user', [
+        $firstLifecycleRunId,
+        $firstLifecycleItemId,
+        $firstLifecycleRevision,
+        'retired',
+        'Retired after review; a new content revision is required for future use.',
+        'teacher',
+        $teacherUser['id'],
+    ])[0] ?? null;
+    $reapproveRetiredItem = $appGateway->call('sp_psychometric_calibration_item_review_for_user', [
+        $firstLifecycleRunId,
+        $firstLifecycleItemId,
+        $firstLifecycleRevision,
+        'eligible',
+        'Attempt to reuse the retired revision.',
+        'teacher',
+        $teacherUser['id'],
+    ])[0] ?? null;
+    if (($retireReviewedItem['outcome'] ?? '') !== 'reviewed'
+        || ($reapproveRetiredItem['outcome'] ?? '') !== 'retired_item') {
+        $failures[] = 'A retired item revision was allowed back into the production calibrated bank.';
+    }
 
     $constructId = '10000000-0000-4000-8000-000000000001';
     $calibrationId = '10000000-0000-4000-8000-000000000002';

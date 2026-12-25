@@ -26,4 +26,13 @@ interface PsychometricRepository
 
     /** @return array<int, array<string, mixed>> */
     public function listItems(string $constructId, string $role, string $userId): array;
+
+    /** @param array<string, mixed> $review @return array<string, mixed>|null */
+    public function reviewCalibrationItem(array $review): ?array;
+
+    /** @return array<string, mixed>|null */
+    public function activateCalibration(string $runId, string $reviewNotes, string $role, string $userId): ?array;
+
+    /** @return array<string, mixed>|null */
+    public function rollbackCalibration(string $constructId, string $reviewNotes, string $role, string $userId): ?array;
 }

@@ -17,6 +17,9 @@ use ExamHub\SharedKernel\Security\AesGcmCrypto;
 $repository = new class implements PsychometricRepository {
     public array $queued = [];
     public array $attempts = [];
+    public ?array $reviewOutcome = ['outcome' => 'reviewed'];
+    public ?array $activationOutcome = ['outcome' => 'activated'];
+    public ?array $rollbackOutcome = ['outcome' => 'rolled_back'];
     public array $exam = ['id' => 'exam-1', 'subject' => 'Mathematics', 'questions' => [
         ['id' => 'q1', 'correctAnswer' => 'A', 'marks' => 1, 'topic' => 'Algebra'],
     ]];
@@ -34,6 +37,9 @@ $repository = new class implements PsychometricRepository {
     public function enqueueCalibration(array $run): ?array { $this->queued = $run; return $run; }
     public function getCalibration(string $runId, string $role, string $userId): array { return ['run' => null, 'items' => []]; }
     public function listItems(string $constructId, string $role, string $userId): array { return []; }
+    public function reviewCalibrationItem(array $review): ?array { return $this->reviewOutcome; }
+    public function activateCalibration(string $runId, string $reviewNotes, string $role, string $userId): ?array { return $this->activationOutcome; }
+    public function rollbackCalibration(string $constructId, string $reviewNotes, string $role, string $userId): ?array { return $this->rollbackOutcome; }
 };
 $attempts = [];
 for ($i = 0; $i < 201; $i++) {
@@ -201,6 +207,64 @@ try {
     if ($exception->status !== 422) {
         throw $exception;
     }
+}
+
+$reviewedLifecycleItem = $service->reviewCalibrationItem(
+    ['id' => 'teacher-1', 'role' => 'teacher'],
+    'run-review',
+    'q1',
+    ['revisionSha256' => str_repeat('a', 64), 'status' => 'eligible', 'reviewNotes' => 'Reviewed curves and uncertainty.'],
+);
+$activatedLifecycleRun = $service->activateCalibration(
+    ['id' => 'teacher-1', 'role' => 'teacher'],
+    'run-review',
+    ['reviewNotes' => 'All production items reviewed.'],
+);
+$rolledBackLifecycleRun = $service->rollbackCalibration(
+    ['id' => 'teacher-1', 'role' => 'teacher'],
+    'construct-1',
+    ['reviewNotes' => 'Restore prior reviewed run.'],
+);
+if (($reviewedLifecycleItem['outcome'] ?? '') !== 'reviewed'
+    || ($activatedLifecycleRun['outcome'] ?? '') !== 'activated'
+    || ($rolledBackLifecycleRun['outcome'] ?? '') !== 'rolled_back') {
+    fwrite(STDERR, "Calibration item review, activation, or rollback did not pass its service boundary.\n");
+    exit(1);
+}
+$repository->reviewOutcome = ['outcome' => 'item_not_eligible'];
+$ineligibleReviewRejected = false;
+try {
+    $service->reviewCalibrationItem(
+        ['id' => 'teacher-1', 'role' => 'teacher'],
+        'run-review',
+        'q1',
+        ['revisionSha256' => str_repeat('a', 64), 'status' => 'eligible'],
+    );
+} catch (ApiException $exception) {
+    $ineligibleReviewRejected = $exception->status === 422;
+}
+$repository->reviewOutcome = ['outcome' => 'retired_item'];
+$retiredReviewRejected = false;
+try {
+    $service->reviewCalibrationItem(
+        ['id' => 'teacher-1', 'role' => 'teacher'],
+        'run-review',
+        'q1',
+        ['revisionSha256' => str_repeat('a', 64), 'status' => 'eligible'],
+    );
+} catch (ApiException $exception) {
+    $retiredReviewRejected = $exception->status === 409;
+}
+$repository->rollbackOutcome = ['outcome' => 'no_previous_calibration'];
+$missingRollbackRejected = false;
+try {
+    $service->rollbackCalibration(['id' => 'teacher-1', 'role' => 'teacher'], 'construct-1');
+} catch (ApiException $exception) {
+    $missingRollbackRejected = $exception->status === 409;
+}
+if (!$ineligibleReviewRejected || !$retiredReviewRejected || !$missingRollbackRejected) {
+    fwrite(STDERR, "Calibration lifecycle service did not reject unsafe approval or unavailable rollback.\n");
+    exit(1);
 }
 
 fwrite(STDOUT, "Psychometric API service tests passed.\n");

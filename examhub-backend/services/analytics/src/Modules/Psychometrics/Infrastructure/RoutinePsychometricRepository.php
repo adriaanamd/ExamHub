@@ -76,6 +76,39 @@ final class RoutinePsychometricRepository implements PsychometricRepository
         return $items;
     }
 
+    public function reviewCalibrationItem(array $review): ?array
+    {
+        return $this->gateway->call('sp_psychometric_calibration_item_review_for_user', [
+            $review['runId'],
+            $review['itemId'],
+            $review['revisionSha256'],
+            $review['status'],
+            $review['reviewNotes'],
+            $review['role'],
+            $review['userId'],
+        ])[0] ?? null;
+    }
+
+    public function activateCalibration(string $runId, string $reviewNotes, string $role, string $userId): ?array
+    {
+        return $this->gateway->call('sp_psychometric_calibration_activate_for_user', [
+            $runId,
+            $reviewNotes,
+            $role,
+            $userId,
+        ])[0] ?? null;
+    }
+
+    public function rollbackCalibration(string $constructId, string $reviewNotes, string $role, string $userId): ?array
+    {
+        return $this->gateway->call('sp_psychometric_calibration_rollback_for_user', [
+            $constructId,
+            $reviewNotes,
+            $role,
+            $userId,
+        ])[0] ?? null;
+    }
+
     /** @return array<string, mixed>|null */
     private static function decodeJsonObject(mixed $value): ?array
     {

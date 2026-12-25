@@ -180,6 +180,103 @@ final class PsychometricService
         return $items;
     }
 
+    /** @param array<string, mixed> $user @param array<string, mixed> $input @return array<string, mixed> */
+    public function reviewCalibrationItem(array $user, string $runId, string $itemId, array $input): array
+    {
+        [$role, $userId] = self::lifecycleActor($user);
+        $revisionSha256 = strtolower(trim((string) ($input['revisionSha256'] ?? '')));
+        $status = (string) ($input['status'] ?? '');
+        $reviewNotes = trim((string) ($input['reviewNotes'] ?? ''));
+        if ($runId === '' || $itemId === '' || preg_match('/^[a-f0-9]{64}$/', $revisionSha256) !== 1
+            || !in_array($status, ['eligible', 'flagged', 'retired'], true) || strlen($reviewNotes) > 1000) {
+            throw new ApiException(422, 'Calibration item review input is invalid.');
+        }
+        $result = $this->repository->reviewCalibrationItem([
+            'runId' => $runId,
+            'itemId' => $itemId,
+            'revisionSha256' => $revisionSha256,
+            'status' => $status,
+            'reviewNotes' => $reviewNotes,
+            'role' => $role,
+            'userId' => $userId,
+        ]);
+        return self::requireLifecycleOutcome($result, ['reviewed'], [
+            'run_not_converged' => [409, 'Only converged calibration runs can be reviewed.'],
+            'item_not_eligible' => [422, 'This item does not meet the calibration review safeguards.'],
+            'retired_item' => [409, 'A retired item revision cannot return to the production calibrated bank.'],
+            'invalid_request' => [422, 'Calibration item review input is invalid.'],
+        ], 'Calibration item was not found for this owner.');
+    }
+
+    /** @param array<string, mixed> $user @return array<string, mixed> */
+    public function activateCalibration(array $user, string $runId, array $input = []): array
+    {
+        [$role, $userId] = self::lifecycleActor($user);
+        $reviewNotes = trim((string) ($input['reviewNotes'] ?? ''));
+        if ($runId === '' || strlen($reviewNotes) > 1000) {
+            throw new ApiException(422, 'Calibration activation input is invalid.');
+        }
+        $result = $this->repository->activateCalibration($runId, $reviewNotes, $role, $userId);
+        return self::requireLifecycleOutcome($result, ['activated', 'already_active'], [
+            'run_not_converged' => [409, 'Only converged calibration runs can be activated.'],
+            'no_eligible_items' => [422, 'Review at least one sufficiently calibrated item before activation.'],
+            'invalid_request' => [422, 'Calibration activation input is invalid.'],
+        ], 'Calibration run was not found for this owner.');
+    }
+
+    /** @param array<string, mixed> $user @return array<string, mixed> */
+    public function rollbackCalibration(array $user, string $constructId, array $input = []): array
+    {
+        [$role, $userId] = self::lifecycleActor($user);
+        $reviewNotes = trim((string) ($input['reviewNotes'] ?? ''));
+        if ($constructId === '' || strlen($reviewNotes) > 1000) {
+            throw new ApiException(422, 'Calibration rollback input is invalid.');
+        }
+        $result = $this->repository->rollbackCalibration($constructId, $reviewNotes, $role, $userId);
+        return self::requireLifecycleOutcome($result, ['rolled_back'], [
+            'no_previous_calibration' => [409, 'No previous calibration is available to restore.'],
+            'previous_calibration_unavailable' => [409, 'The previous calibration is no longer eligible for production.'],
+            'invalid_request' => [422, 'Calibration rollback input is invalid.'],
+        ], 'Psychometric construct was not found for this owner.');
+    }
+
+    /** @param array<string, mixed> $user @return array{string, string} */
+    private static function lifecycleActor(array $user): array
+    {
+        $role = (string) ($user['role'] ?? '');
+        $userId = trim((string) ($user['id'] ?? ''));
+        if (!in_array($role, ['teacher', 'admin'], true) || $userId === '') {
+            throw new ApiException(403, 'Calibration lifecycle changes require an authorized teacher or administrator.');
+        }
+        return [$role, $userId];
+    }
+
+    /**
+     * @param array<string, mixed>|null $result
+     * @param array<int, string> $successOutcomes
+     * @param array<string, array{int, string}> $failureOutcomes
+     * @return array<string, mixed>
+     */
+    private static function requireLifecycleOutcome(
+        ?array $result,
+        array $successOutcomes,
+        array $failureOutcomes,
+        string $notFoundMessage,
+    ): array {
+        $outcome = (string) ($result['outcome'] ?? '');
+        if ($outcome === 'not_found' || $result === null) {
+            throw new ApiException(404, $notFoundMessage);
+        }
+        if (in_array($outcome, $successOutcomes, true)) {
+            return $result;
+        }
+        if (isset($failureOutcomes[$outcome])) {
+            [$status, $message] = $failureOutcomes[$outcome];
+            throw new ApiException($status, $message);
+        }
+        throw new \RuntimeException('Calibration lifecycle operation returned an unknown outcome.');
+    }
+
     private static function uuid(): string
     {
         $bytes = random_bytes(16);

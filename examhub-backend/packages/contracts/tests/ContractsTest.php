@@ -16,8 +16,8 @@ use ExamHub\SharedKernel\Security\JwtService;
 $failures = [];
 
 $routes = GatewayRouteCatalog::publicRoutes();
-if (count($routes) !== 60) {
-    $failures[] = sprintf('Expected 60 canonical public routes (59 service routes + gateway health), got %d.', count($routes));
+if (count($routes) !== 63) {
+    $failures[] = sprintf('Expected 63 canonical public routes (62 service routes + gateway health), got %d.', count($routes));
 }
 
 $envPath = sys_get_temp_dir() . '/examhub_contracts_' . uniqid('', true) . '.env';

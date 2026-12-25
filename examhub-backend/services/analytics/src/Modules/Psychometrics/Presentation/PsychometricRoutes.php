@@ -18,5 +18,8 @@ final class PsychometricRoutes
         $router->add('GET', '/psychometrics/exams/:id/adaptive-results', static fn (Request $request, array $params, ?array $user): array => $controller->adaptiveResultsReport($request, $params, $user ?? []), true, ['admin', 'teacher']);
         $router->add('POST', '/psychometrics/constructs/:id/calibrations', static fn (Request $request, array $params, ?array $user): array => $controller->enqueueCalibration($request, $params, $user ?? []), true, ['admin', 'teacher']);
         $router->add('GET', '/psychometrics/calibrations/:id', static fn (Request $request, array $params, ?array $user): array => $controller->getCalibration($params, $user ?? []), true, ['admin', 'teacher']);
+        $router->add('PATCH', '/psychometrics/calibrations/:id/items/:itemId/lifecycle', static fn (Request $request, array $params, ?array $user): array => $controller->reviewCalibrationItem($request, $params, $user ?? []), true, ['admin', 'teacher']);
+        $router->add('POST', '/psychometrics/calibrations/:id/activate', static fn (Request $request, array $params, ?array $user): array => $controller->activateCalibration($request, $params, $user ?? []), true, ['admin', 'teacher']);
+        $router->add('POST', '/psychometrics/constructs/:id/calibrations/rollback', static fn (Request $request, array $params, ?array $user): array => $controller->rollbackCalibration($request, $params, $user ?? []), true, ['admin', 'teacher']);
     }
 }

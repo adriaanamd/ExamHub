@@ -81,6 +81,9 @@ final class GatewayRouteCatalog
             ['method' => 'GET', 'path' => '/api/psychometrics/exams/{id}/adaptive-results', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'POST', 'path' => '/api/psychometrics/constructs/{id}/calibrations', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'GET', 'path' => '/api/psychometrics/calibrations/{id}', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
+            ['method' => 'PATCH', 'path' => '/api/psychometrics/calibrations/{id}/items/{itemId}/lifecycle', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
+            ['method' => 'POST', 'path' => '/api/psychometrics/calibrations/{id}/activate', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
+            ['method' => 'POST', 'path' => '/api/psychometrics/constructs/{id}/calibrations/rollback', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
 
             // Integrity and Audit (6 routes)
             ['method' => 'POST', 'path' => '/api/exams/{id}/violations', 'service' => self::SERVICE_INTEGRITY, 'auth' => true, 'roles' => ['student']],
