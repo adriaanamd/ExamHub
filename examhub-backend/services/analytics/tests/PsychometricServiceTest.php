@@ -36,18 +36,19 @@ $repository = new class implements PsychometricRepository {
     public function listItems(string $constructId, string $role, string $userId): array { return []; }
 };
 $attempts = [];
-for ($i = 0; $i < 200; $i++) {
-    $attempts[] = ['id' => 'attempt-' . $i, 'examId' => 'exam-1', 'status' => 'submitted', 'answers' => [
+for ($i = 0; $i < 201; $i++) {
+    $attempts[] = ['id' => 'attempt-' . $i, 'studentId' => 'student-' . $i, 'examId' => 'exam-1', 'status' => 'submitted', 'answers' => [
         ['questionId' => 'q1', 'answer' => $i % 2 === 0 ? 'A' : 'B'],
     ]];
 }
 $repository->attempts = $attempts;
 $crypto = new AesGcmCrypto(str_repeat('k', 32));
 $service = new PsychometricService($repository, new HistoricalResponseMatrixBuilder(), $crypto);
-$run = $service->enqueueCalibration(['id' => 'teacher-1', 'role' => 'teacher'], 'construct-1', ['examId' => 'exam-1']);
+$run = $service->enqueueCalibration(['id' => 'teacher-1', 'role' => 'teacher'], 'construct-1', ['examId' => 'exam-1'], ['student-0']);
 if (($run['model'] ?? '') !== 'rasch' || ($run['sampleSize'] ?? 0) !== 200
     || preg_match('/^[a-f0-9]{64}$/', (string) ($run['datasetSha256'] ?? '')) !== 1
     || str_contains((string) ($run['configurationJson'] ?? ''), 'attempt-0')
+    || (json_decode((string) ($run['configurationJson'] ?? ''), true)['excludedInvalidatedAttemptCount'] ?? 0) !== 1
     || !is_string($run['payloadCiphertext'] ?? null)) {
     fwrite(STDERR, "Calibration request did not record scoped provenance with an encrypted response matrix.\n");
     exit(1);
@@ -58,7 +59,8 @@ $encryptedDataset = $crypto->decryptFromParts(
     $run['payloadTag'] ?? null,
 );
 if (!is_string($encryptedDataset) || str_contains($encryptedDataset, 'attempt-0')
-    || str_contains($encryptedDataset, 'student-') || !str_contains($encryptedDataset, '"responses"')) {
+    || str_contains($encryptedDataset, 'student-') || !str_contains($encryptedDataset, '"responses"')
+    || count(json_decode($encryptedDataset, true)['responses'] ?? []) !== 200) {
     fwrite(STDERR, "Calibration payload did not encrypt an anonymized response matrix.\n");
     exit(1);
 }

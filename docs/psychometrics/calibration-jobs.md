@@ -34,7 +34,7 @@ sequenceDiagram
 
 ## Data handling
 
-The queued payload contains item identifiers, item revision hashes, and a binary response matrix. It does not contain student or attempt identifiers. Missing, omitted, and non-scorable item responses map to `null`; the fitting likelihood excludes those cells. The matrix is encrypted with ExamHub's existing `APP_ENCRYPTION_KEY` using AES-256-GCM before the database write. The stored dataset hash covers the exact decrypted JSON bytes and is checked before processing.
+The queued payload contains item identifiers, item revision hashes, and a binary response matrix. It does not contain student or attempt identifiers. Analytics asks Integrity for the exam's invalidated student IDs and excludes those students before building the matrix; historical attempts without a student link are rejected so they cannot bypass that check. Missing, omitted, and non-scorable item responses map to `null`; the fitting likelihood excludes those cells. The matrix is encrypted with ExamHub's existing `APP_ENCRYPTION_KEY` using AES-256-GCM before the database write. The stored dataset hash covers the exact decrypted JSON bytes and is checked before processing.
 
 The encrypted payload is retained while a job can be retried. A successfully completed or failed run deletes its payload. A worker that exits without recording a terminal state leaves the payload available for a leased retry. After three claims without completion, the run is marked failed and its payload is deleted. Stored results retain the item revision hashes, run hash, model, diagnostics, sample size, and parameter estimates.
 

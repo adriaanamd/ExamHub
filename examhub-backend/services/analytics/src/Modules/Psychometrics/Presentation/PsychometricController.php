@@ -36,7 +36,16 @@ final class PsychometricController
     /** @param array<string, string> $params @param array<string, mixed> $user @return array{status: int, data: array<string, mixed>} */
     public function enqueueCalibration(Request $request, array $params, array $user): array
     {
-        return ['status' => 202, 'data' => $this->service->enqueueCalibration($user, (string) ($params['id'] ?? ''), $request->body)];
+        $examId = trim((string) ($request->body['examId'] ?? ''));
+        $invalidatedStudentIds = $examId === ''
+            ? []
+            : $this->invalidatedStudentLookup->findForExam($user, $examId, $request->correlationId());
+        return ['status' => 202, 'data' => $this->service->enqueueCalibration(
+            $user,
+            (string) ($params['id'] ?? ''),
+            $request->body,
+            $invalidatedStudentIds,
+        )];
     }
 
     /** @param array<string, string> $params @param array<string, mixed> $user @return array{status: int, data: array<string, mixed>} */

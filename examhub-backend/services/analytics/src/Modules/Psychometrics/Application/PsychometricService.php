@@ -46,7 +46,12 @@ final class PsychometricService
         return $row ?? throw new \RuntimeException('Psychometric construct could not be created.');
     }
 
-    public function enqueueCalibration(array $user, string $constructId, array $input): array
+    public function enqueueCalibration(
+        array $user,
+        string $constructId,
+        array $input,
+        array $invalidatedStudentIds = [],
+    ): array
     {
         $role = (string) ($user['role'] ?? '');
         $userId = (string) ($user['id'] ?? '');
@@ -70,7 +75,21 @@ final class PsychometricService
         if (strcasecmp(trim((string) ($construct['subject'] ?? '')), trim((string) ($exam['subject'] ?? ''))) !== 0) {
             throw new ApiException(422, 'Calibration cannot pool a construct with an exam from a different subject.');
         }
-        $matrix = $this->matrixBuilder->build([$exam], $historical['attempts']);
+        $invalidatedSet = array_fill_keys(array_filter(array_map('strval', $invalidatedStudentIds)), true);
+        $excludedInvalidatedAttemptCount = 0;
+        $attempts = $historical['attempts'];
+        foreach ($attempts as &$attempt) {
+            $studentId = trim((string) ($attempt['studentId'] ?? ''));
+            if ($studentId === '') {
+                throw new ApiException(422, 'Calibration requires student-linked historical attempts so integrity invalidations can be excluded.');
+            }
+            if (isset($invalidatedSet[$studentId])) {
+                $attempt['invalidated'] = true;
+                $excludedInvalidatedAttemptCount++;
+            }
+        }
+        unset($attempt);
+        $matrix = $this->matrixBuilder->build([$exam], $attempts);
         $items = [];
         foreach ($matrix['items'] as $item) {
             $items[] = $item;
@@ -122,6 +141,7 @@ final class PsychometricService
             'quadratureOrder' => 21,
             'minimumSampleSize' => 200,
             'latentPrior' => ['distribution' => 'normal', 'mean' => 0.0, 'standardDeviation' => 1.0],
+            'excludedInvalidatedAttemptCount' => $excludedInvalidatedAttemptCount,
         ];
         $run = $this->repository->enqueueCalibration([
             'id' => self::uuid(), 'constructId' => $constructId, 'requestedBy' => $userId,
