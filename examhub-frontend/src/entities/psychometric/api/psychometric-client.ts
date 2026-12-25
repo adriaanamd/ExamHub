@@ -42,6 +42,26 @@ export interface CalibrationRun {
     parameterCount?: number;
     estimationMethod?: string;
     uncertaintyMethod?: string;
+    residualDiagnostics?: {
+      localDependence?: {
+        minimumPairSample?: number;
+        pairCount?: number;
+        maximumAbsoluteResidualCorrelation?: number | null;
+        pairwiseItemsSampled?: boolean;
+        largestPairs?: Array<{
+          itemIdA: string;
+          itemIdB: string;
+          validPairCount: number;
+          standardizedResidualCorrelation: number;
+        }>;
+      };
+      exploratoryResidualPca?: {
+        includedItemCount?: number;
+        firstToSecondEigenvalueRatio?: number | null;
+        isFormalUnidimensionalityTest?: boolean;
+      };
+      warnings?: string[];
+    };
   } | null;
   failureCode?: string | null;
   failureDetail?: string | null;
@@ -163,6 +183,9 @@ export const psychometricApi = {
 
   getAdaptiveResultsReport: (examId: string) =>
     request<AdaptiveResultsReport>('GET', `/psychometrics/exams/${encodeURIComponent(examId)}/adaptive-results`, undefined, true),
+
+  releaseAdaptiveResults: (examId: string) =>
+    request<{ releasedCount: number }>('POST', `/exams/${encodeURIComponent(examId)}/adaptive-results/release`, {}, true),
 
   listConstructs: () => request<PsychometricConstruct[]>('GET', '/psychometrics/constructs', undefined, true),
 

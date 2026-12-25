@@ -9,6 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import minimize
 from scipy.special import expit, logsumexp
+from diagnostics import residual_diagnostics
 
 
 @dataclass(frozen=True)
@@ -250,10 +251,16 @@ def _fit(
         })
 
     fitted_item_count = int(np.count_nonzero(item_observed_n))
+    residuals = residual_diagnostics(
+        item_ids, responses, observed, posterior, theta, discrimination, difficulty,
+        guessing, model,
+    )
+    for item in item_output:
+        item["fitStatistics"] = residuals["itemFit"][item["itemId"]]
     parameter_count = fitted_item_count * (3 if model == "3pl" else 2)
     observed_cell_count = int(observed.sum())
     aic = 2 * parameter_count - 2 * log_likelihood
-    bic = parameter_count * np.log(max(observed_cell_count, 1)) - 2 * log_likelihood
+    bic = parameter_count * np.log(max(sample_size, 1)) - 2 * log_likelihood
     warnings = []
     if not converged:
         warnings.append("maximum_iterations_reached")
@@ -278,6 +285,7 @@ def _fit(
         "bic": float(bic),
         "parameterCount": parameter_count,
         "uncertaintyMethod": "Approximate inverse penalized complete-data Hessian; boundary values omit standard errors.",
+        "residualDiagnostics": {key: value for key, value in residuals.items() if key != "itemFit"},
         "items": item_output,
         "warnings": warnings,
     }

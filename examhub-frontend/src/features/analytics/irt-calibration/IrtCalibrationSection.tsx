@@ -39,9 +39,9 @@ function CalibrationItemTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-      <table className="min-w-[900px] w-full text-left text-sm">
+      <table className="min-w-[1040px] w-full text-left text-sm">
         <thead className="bg-gray-100 text-xs uppercase tracking-wide text-gray-500">
-          <tr><th className="px-3 py-2">Item</th><th className="px-3 py-2">Difficulty b</th><th className="px-3 py-2">Discrimination a</th><th className="px-3 py-2">Guessing c</th><th className="px-3 py-2">n</th><th className="px-3 py-2">Lifecycle</th><th className="px-3 py-2">Review action</th></tr>
+          <tr><th className="px-3 py-2">Item</th><th className="px-3 py-2">Difficulty b</th><th className="px-3 py-2">Discrimination a</th><th className="px-3 py-2">Guessing c</th><th className="px-3 py-2">n</th><th className="px-3 py-2">Residual fit</th><th className="px-3 py-2">Lifecycle</th><th className="px-3 py-2">Review action</th></tr>
         </thead>
         <tbody>
           {items.map(item => (
@@ -51,6 +51,10 @@ function CalibrationItemTable({
               <td className="px-3 py-2">{model === 'rasch' ? '1.000 (fixed)' : <>{metric(item.discrimination)} <span className="text-xs text-gray-500">± {metric(item.discriminationStandardError)}</span></>}</td>
               <td className="px-3 py-2">{model === '3pl' ? <>{metric(item.guessing)} <span className="text-xs text-gray-500">± {metric(item.guessingStandardError)}</span></> : '0 (fixed)'}</td>
               <td className="px-3 py-2">{item.validResponseCount}</td>
+              <td className="px-3 py-2 text-xs text-gray-700">
+                <span>RMS {metric(typeof item.fitStatistics?.standardizedResidualRms === 'number' ? item.fitStatistics.standardizedResidualRms : null)}</span>
+                {model === 'rasch' && <span className="ml-2">Infit {metric(typeof item.fitStatistics?.infitMeanSquare === 'number' ? item.fitStatistics.infitMeanSquare : null)} · Outfit {metric(typeof item.fitStatistics?.outfitMeanSquare === 'number' ? item.fitStatistics.outfitMeanSquare : null)}</span>}
+              </td>
               <td className="px-3 py-2"><span className={`rounded-full px-2 py-1 text-xs font-medium ${item.eligibility === 'flagged' ? 'bg-amber-100 text-amber-800' : item.eligibility === 'eligible' ? 'bg-emerald-100 text-emerald-800' : item.eligibility === 'retired' ? 'bg-gray-200 text-gray-600' : 'bg-gray-100 text-gray-700'}`}>{item.eligibility}</span></td>
               <td className="px-3 py-2">
                 {item.eligibility === 'retired' ? <span className="text-xs text-gray-500">Retired</span> : item.eligibility === 'eligible' ? <span className="text-xs text-emerald-800">Approved for CAT</span> : (
@@ -314,6 +318,13 @@ export function IrtCalibrationSection() {
 
       {items.length > 0 && run && <>
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><strong>Review before production use.</strong> Convergence alone does not establish model fit. Approving an item records your review and enforces sample and uncertainty checks; it does not establish real-world psychometric validity.</div>
+        {run.diagnostics?.residualDiagnostics && <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800" aria-label="Exploratory residual diagnostics">
+          <h3 className="font-semibold">Exploratory residual diagnostics</h3>
+          <p>Largest absolute residual correlation: {metric(run.diagnostics.residualDiagnostics.localDependence?.maximumAbsoluteResidualCorrelation)} across {run.diagnostics.residualDiagnostics.localDependence?.pairCount ?? 0} item pairs with at least {run.diagnostics.residualDiagnostics.localDependence?.minimumPairSample ?? 30} joint responses.</p>
+          <p>Residual PCA first-to-second eigenvalue ratio: {metric(run.diagnostics.residualDiagnostics.exploratoryResidualPca?.firstToSecondEigenvalueRatio)}. This is a screening summary, not a formal dimensionality test or significance result.</p>
+          {run.diagnostics.residualDiagnostics.localDependence?.pairwiseItemsSampled && <p>Pairwise calculations use a deterministic subset of 100 items to bound worker cost.</p>}
+          {(run.diagnostics.residualDiagnostics.localDependence?.largestPairs ?? []).slice(0, 5).map(pair => <p key={`${pair.itemIdA}:${pair.itemIdB}`} className="text-xs">{pair.itemIdA} · {pair.itemIdB}: r = {metric(pair.standardizedResidualCorrelation)} (n = {pair.validPairCount})</p>)}
+        </div>}
         <CalibrationItemTable items={items} model={run.model} selectedItemId={selectedItemId} onSelect={setSelectedItemId} onReview={(item, status) => { void reviewItem(item, status); }} reviewingItemId={reviewingItemId} />
         {selectedItem && <div className="space-y-2"><h3 className="text-sm font-semibold text-gray-900">Curves for {selectedItem.itemId}</h3><IrtItemCurves item={selectedItem} model={run.model} /></div>}
         <div className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-end">

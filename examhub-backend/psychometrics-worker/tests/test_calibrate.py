@@ -2,6 +2,9 @@ import unittest
 from pathlib import Path
 import sys
 
+import numpy as np
+from scipy.special import expit
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from calibrate import Limits, calibrate_rasch
 
@@ -43,6 +46,23 @@ class RaschCalibrationTests(unittest.TestCase):
         self.assertEqual(output["items"][0]["status"], "boundary_estimate")
         self.assertEqual(output["items"][0]["difficulty"], -4.0)
         self.assertIsNone(output["items"][0]["difficultyStandardError"])
+
+    def test_rasch_marginal_likelihood_and_information_criteria_match_direct_quadrature(self):
+        output = calibrate_rasch(
+            {"itemIds": ["item"], "responses": [[1], [0]]},
+            Limits(min_calibration_n=2, quadrature_order=21),
+        )
+        nodes, weights = np.polynomial.hermite.hermgauss(21)
+        theta = np.sqrt(2.0) * nodes
+        prior = weights / np.sqrt(np.pi)
+        difficulty = output["items"][0]["difficulty"]
+        probabilities = expit(theta - difficulty)
+        direct_log_likelihood = np.log(prior @ probabilities) + np.log(prior @ (1.0 - probabilities))
+        self.assertAlmostEqual(output["logLikelihood"], float(direct_log_likelihood), places=12)
+        self.assertEqual(output["parameterCount"], 1)
+        self.assertEqual(output["observedResponseCount"], 2)
+        self.assertAlmostEqual(output["aic"], 2 - 2 * direct_log_likelihood, places=12)
+        self.assertAlmostEqual(output["bic"], np.log(2) - 2 * direct_log_likelihood, places=12)
 
     def test_rejects_response_cell_count_above_configured_limit(self):
         with self.assertRaisesRegex(ValueError, "response_matrix_exceeds_limit"):

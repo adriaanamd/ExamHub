@@ -45,10 +45,10 @@ final class CalibrationJobProcessor
                 ];
                 $itemStatus = (string) ($item['status'] ?? 'provisional');
                 $eligibility = $itemStatus === 'boundary_estimate' ? 'flagged' : 'provisional';
-                $fitStatistics = [
+                $fitStatistics = array_merge([
                     'calibrationStatus' => $itemStatus,
                     'model' => (string) $job['model'],
-                ];
+                ], is_array($item['fitStatistics'] ?? null) ? $item['fitStatistics'] : []);
                 $this->gateway->call('sp_psychometric_calibration_item_upsert', [
                     $runId,
                     $itemId,

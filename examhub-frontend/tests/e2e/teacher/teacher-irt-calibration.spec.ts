@@ -45,8 +45,8 @@ test('teacher creates a construct, calibrates 2PL, and inspects provisional item
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify({
-      run: { id: 'run-1', constructId: 'construct-1', model: '2pl', status: 'converged', sampleSize: 520, iterationCount: 42, logLikelihood: -312.4, diagnostics: { converged: true, aic: 632.8, bic: 658.2, warnings: [] } },
-      items: [{ itemId: 'q-1', revisionSha256: 'a'.repeat(64), model: '2pl', sampleSize: 520, difficulty: 0.25, discrimination: 1.2, guessing: 0, difficultyStandardError: 0.12, discriminationStandardError: 0.2, guessingStandardError: null, validResponseCount: 520, eligibility: 'provisional' }],
+      run: { id: 'run-1', constructId: 'construct-1', model: '2pl', status: 'converged', sampleSize: 520, iterationCount: 42, logLikelihood: -312.4, diagnostics: { converged: true, aic: 632.8, bic: 658.2, warnings: [], residualDiagnostics: { localDependence: { minimumPairSample: 30, pairCount: 1, maximumAbsoluteResidualCorrelation: 0.1, pairwiseItemsSampled: false, largestPairs: [{ itemIdA: 'q-1', itemIdB: 'q-2', validPairCount: 520, standardizedResidualCorrelation: 0.1 }] }, exploratoryResidualPca: { includedItemCount: 2, firstToSecondEigenvalueRatio: 1.1, isFormalUnidimensionalityTest: false } } } },
+      items: [{ itemId: 'q-1', revisionSha256: 'a'.repeat(64), model: '2pl', sampleSize: 520, difficulty: 0.25, discrimination: 1.2, guessing: 0, difficultyStandardError: 0.12, discriminationStandardError: 0.2, guessingStandardError: null, validResponseCount: 520, eligibility: 'provisional', fitStatistics: { standardizedResidualMean: 0.05, standardizedResidualRms: 1.03 } }],
     }),
   }));
   await page.route('**/api/psychometrics/calibrations/run-1/items/q-1/lifecycle', async route => {
@@ -76,6 +76,8 @@ test('teacher creates a construct, calibrates 2PL, and inspects provisional item
   await expect(calibration.getByText('2PL calibration · converged')).toBeVisible();
   await expect(calibration.getByText('520 attempts')).toBeVisible();
   await expect(calibration.getByText('Review before production use.')).toBeVisible();
+  await expect(calibration.getByRole('heading', { name: 'Exploratory residual diagnostics' })).toBeVisible();
+  await expect(calibration.getByRole('row', { name: /q-1/ })).toContainText('RMS 1.030');
   await expect(calibration.getByRole('figure', { name: 'Item characteristic curve for q-1' })).toBeVisible();
   await expect(calibration.getByRole('figure', { name: 'Item information curve for q-1' })).toBeVisible();
   await calibration.getByRole('button', { name: 'Approve q-1 for CAT' }).click();

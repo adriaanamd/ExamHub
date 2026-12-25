@@ -11,6 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import brentq
 from scipy.special import expit, logsumexp
+from diagnostics import residual_diagnostics
 
 
 @dataclass(frozen=True)
@@ -164,10 +165,27 @@ def calibrate_rasch(payload: dict[str, Any], limits: Limits = Limits()) -> dict[
                       "difficultyStandardError": float(standard_error) if standard_error is not None else None,
                       "status": "boundary_estimate" if boundary else "provisional"})
 
+    diagnostics = residual_diagnostics(
+        item_ids, matrix, observed, final_posterior, theta, np.ones(item_count),
+        difficulties, np.zeros(item_count), "rasch",
+    )
+    for item in flags:
+        item["fitStatistics"] = diagnostics["itemFit"][item["itemId"]]
+    log_likelihood = float(logsumexp(final_conditional, axis=1).sum())
+    parameter_count = int(np.count_nonzero(observed.sum(axis=0)))
+    observed_response_count = int(observed.sum())
+    aic = 2 * parameter_count - 2 * log_likelihood
+    bic = parameter_count * np.log(max(sample_size, 1)) - 2 * log_likelihood
+
     return {
         "model": "rasch", "scale": {"prior": "normal", "mean": 0.0, "standardDeviation": 1.0},
         "sampleSize": sample_size, "iterations": iteration, "converged": converged,
         "convergenceDelta": delta, "items": flags,
+        "estimationMethod": "marginal maximum likelihood with expectation-maximization difficulty updates",
+        "logLikelihood": log_likelihood, "aic": float(aic), "bic": float(bic),
+        "parameterCount": parameter_count, "observedResponseCount": observed_response_count,
+        "uncertaintyMethod": "Observed information with latent ability integrated over Gaussian quadrature; boundary values omit standard errors.",
+        "residualDiagnostics": {key: value for key, value in diagnostics.items() if key != "itemFit"},
         "warnings": [] if converged else ["maximum_iterations_reached"],
     }
 

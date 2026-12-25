@@ -61,7 +61,7 @@ On IBM Cloud Code Engine, `deploy-code-engine.sh` creates the same jobs image an
 
 Worker input is passed through stdin, not a temporary file or process argument. Worker output is bounded JSON; standard error is discarded to avoid recording response data in deployment logs. Logs identify only run IDs and terminal status. Leases are renewed every 15 seconds while the Python child is running. The worker allows at most one hour per fit; a timed out or abandoned run remains retryable until its three attempts are exhausted.
 
-Numerical convergence and item eligibility are separate. The current worker stores ordinary fitted items as `provisional` and boundary estimates as `flagged`; it does not mark items production eligible solely because the optimizer converged. Model fit review and explicit lifecycle approval are required before CAT can use them.
+Numerical convergence and item eligibility are separate. The current worker stores ordinary fitted items as `provisional` and boundary estimates as `flagged`; it does not mark items production eligible solely because the optimizer converged. Item fit fields include standardized residual summaries, Rasch infit/outfit mean squares, and exploratory local-dependence summaries where enough joint observations exist. They are diagnostic evidence, not automated significance results or proof of assumptions. Model fit review and explicit lifecycle approval are required before CAT can use items.
 
 The one hour lease and three attempt limit are operational safeguards, not statistical thresholds. Calibration sample requirements are configured independently and documented as operational gates in the model methodology.
 
