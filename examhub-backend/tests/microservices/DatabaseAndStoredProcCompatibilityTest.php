@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../services/integrity/bootstrap/autoload.php';
 
 use ExamHub\Analytics\Bootstrap\AnalyticsApplicationFactory;
 use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
+use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsSnapshotLookup;
 use ExamHub\Assessment\Bootstrap\AssessmentApplicationFactory;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveFinalizationRepository;
@@ -131,7 +132,26 @@ try {
             return $response['data']['studentIds'];
         }
     };
-    $analytics = AnalyticsApplicationFactory::create($config, $appGateway, $invalidatedLookup);
+    $adaptiveResultsLookup = new class($assessment['router'], $config) implements AdaptiveResultsSnapshotLookup {
+        public function __construct(private ExamHub\SharedKernel\Http\Router $router, private ServiceConfig $config) {}
+        public function getForOwner(array $user, string $examId, string $correlationId): array
+        {
+            $response = $this->router->dispatch(
+                new Request('POST', "/internal/psychometrics/exams/{$examId}/adaptive-results", [
+                    'x-internal-service-token' => $this->config->internalServiceToken,
+                    'x-correlation-id' => $correlationId,
+                ], ['userId' => (string) ($user['id'] ?? ''), 'role' => (string) ($user['role'] ?? '')]),
+                static fn (): ?array => null,
+                fn (Request $request): bool => InternalServiceAuth::verifyRequest($request, $this->config),
+            );
+            if ($response['status'] !== 200 || !is_array($response['data']['exam'] ?? null)
+                || !is_array($response['data']['sessions'] ?? null)) {
+                throw new ApiException($response['status'] === 404 ? 404 : 503, 'Adaptive result snapshot integration failed.');
+            }
+            return $response['data'];
+        }
+    };
+    $analytics = AnalyticsApplicationFactory::create($config, $appGateway, $invalidatedLookup, $adaptiveResultsLookup);
 
     // Login as teacher & student
     $teacherLogin = $identity['router']->dispatch(
@@ -385,6 +405,22 @@ try {
     ]);
     if (($expiredResult['result']['completionStatus'] ?? '') !== 'invalidated') {
         $failures[] = 'Time-expired adaptive session was not retained as invalidated.';
+    }
+    $adaptiveResultsReport = $analytics['router']->dispatch(
+        new Request('GET', "/psychometrics/exams/{$recoverableExamId}/adaptive-results", [], []),
+        static fn (): array => $teacherUser,
+    );
+    $adaptiveResultsAsStudent = $analytics['router']->dispatch(
+        new Request('GET', "/psychometrics/exams/{$recoverableExamId}/adaptive-results", [], []),
+        static fn (): array => $studentUser,
+    );
+    if ($adaptiveResultsReport['status'] !== 200
+        || ($adaptiveResultsReport['data']['sessionCounts']['invalidated'] ?? 0) !== 1
+        || ($adaptiveResultsReport['data']['results']['sampleSize'] ?? -1) !== 0
+        || ($adaptiveResultsReport['data']['results']['stoppingReasons']['time_limit'] ?? 0) !== 1
+        || $adaptiveResultsAsStudent['status'] !== 403
+        || isset($adaptiveResultsReport['data']['studentId'])) {
+        $failures[] = 'Analytics adaptive result aggregation, invalidated-attempt handling, or authorization failed.';
     }
     $releasedExposure = $appPdo->query("SELECT administrations, active_reservations FROM adaptive_item_exposure WHERE construct_id = '{$constructId}' AND item_id = 'q-1' AND exposure_window = 'default'")->fetch(PDO::FETCH_ASSOC);
     if ((int) ($releasedExposure['administrations'] ?? -1) !== 1 || (int) ($releasedExposure['active_reservations'] ?? -1) !== 0) {

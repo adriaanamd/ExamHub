@@ -16,6 +16,8 @@ use ExamHub\Analytics\Modules\Reports\Presentation\AdminAnalyticsController;
 use ExamHub\Analytics\Modules\Reports\Presentation\ReportsController;
 use ExamHub\Analytics\Modules\Psychometrics\Application\PsychometricService;
 use ExamHub\Analytics\Modules\Psychometrics\Application\ClassicalTestReportService;
+use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsReportService;
+use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsSnapshotLookup;
 use ExamHub\Analytics\Modules\Psychometrics\Application\AbilityEstimationService;
 use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
 use ExamHub\Analytics\Modules\Psychometrics\Domain\HistoricalResponseMatrixBuilder;
@@ -27,6 +29,7 @@ use ExamHub\Analytics\Modules\Psychometrics\Domain\MaximumAPosterioriAbilityEsti
 use ExamHub\Analytics\Modules\Psychometrics\Domain\MaximumLikelihoodAbilityEstimator;
 use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\RoutinePsychometricRepository;
 use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\HttpInvalidatedStudentLookup;
+use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\HttpAdaptiveResultsSnapshotLookup;
 use ExamHub\Analytics\Modules\Psychometrics\Presentation\PsychometricController;
 use ExamHub\Analytics\Modules\Psychometrics\Presentation\AbilityEstimationController;
 use ExamHub\Analytics\Shared\AnalyticsRowMapper;
@@ -56,6 +59,7 @@ final class AnalyticsApplicationFactory
         ServiceConfig $config,
         RoutineGateway $gateway,
         ?InvalidatedStudentLookup $invalidatedStudentLookup = null,
+        ?AdaptiveResultsSnapshotLookup $adaptiveResultsSnapshotLookup = null,
     ): array
     {
         $httpTransport = new CurlHttpTransport();
@@ -80,6 +84,8 @@ final class AnalyticsApplicationFactory
             new DistractorAndCorrelationStatistics(),
         );
         $invalidatedStudentLookup ??= new HttpInvalidatedStudentLookup($config, $httpTransport);
+        $adaptiveResultsSnapshotLookup ??= new HttpAdaptiveResultsSnapshotLookup($config, $httpTransport);
+        $adaptiveResultsReportService = new AdaptiveResultsReportService($adaptiveResultsSnapshotLookup);
 
         $docsService = new ApiDocsVerificationService();
 
@@ -91,7 +97,7 @@ final class AnalyticsApplicationFactory
             new ReportsController($reportService),
             new DataController($dataService),
             new DocsController($docsService),
-            new PsychometricController($psychometricService, $classicalTestReportService, $invalidatedStudentLookup),
+            new PsychometricController($psychometricService, $classicalTestReportService, $invalidatedStudentLookup, $adaptiveResultsReportService),
             new AbilityEstimationController(new AbilityEstimationService(
                 new MaximumLikelihoodAbilityEstimator(),
                 new MaximumAPosterioriAbilityEstimator(),

@@ -6,6 +6,7 @@ namespace ExamHub\Analytics\Modules\Psychometrics\Presentation;
 
 use ExamHub\Analytics\Modules\Psychometrics\Application\PsychometricService;
 use ExamHub\Analytics\Modules\Psychometrics\Application\ClassicalTestReportService;
+use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsReportService;
 use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
 use ExamHub\SharedKernel\Http\Request;
 
@@ -15,6 +16,7 @@ final class PsychometricController
         private PsychometricService $service,
         private ClassicalTestReportService $classicalTestReportService,
         private InvalidatedStudentLookup $invalidatedStudentLookup,
+        private AdaptiveResultsReportService $adaptiveResultsReportService,
     )
     {
     }
@@ -63,6 +65,16 @@ final class PsychometricController
             (string) ($request->query['missingPolicy'] ?? 'exclude_attempt'),
             $groupFraction,
             $invalidatedStudentIds,
+        )];
+    }
+
+    /** @param array<string, string> $params @param array<string, mixed> $user @return array{status: int, data: array<string, mixed>} */
+    public function adaptiveResultsReport(Request $request, array $params, array $user): array
+    {
+        return ['status' => 200, 'data' => $this->adaptiveResultsReportService->getReport(
+            $user,
+            (string) ($params['id'] ?? ''),
+            $request->correlationId(),
         )];
     }
 }

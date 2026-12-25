@@ -8,6 +8,7 @@ use ExamHub\Assessment\Modules\Accommodations\Application\StudentExamAccommodati
 use ExamHub\Assessment\Modules\Accommodations\Domain\AttemptWindowPolicy;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveConfigurationService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveExamCatalogService;
+use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveExamResultsSnapshotService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveNextItemService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveResponseService;
 use ExamHub\Assessment\Modules\Adaptive\Application\AdaptiveFinalizationService;
@@ -22,11 +23,13 @@ use ExamHub\Assessment\Modules\Adaptive\Domain\AdaptiveResultScorer;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\HttpAbilityEstimator;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveFinalizationRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveExamCatalogRepository;
+use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveExamResultsSnapshotRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveExamConfigurationRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionRepository;
 use ExamHub\Assessment\Modules\Adaptive\Infrastructure\RoutineAdaptiveSessionStartRepository;
 use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveExamController;
 use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveSessionController;
+use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveExamResultsSnapshotController;
 use ExamHub\Assessment\Modules\Accommodations\Infrastructure\RoutineAccommodationRepository;
 use ExamHub\Assessment\Modules\Accommodations\Presentation\AccommodationsController;
 use ExamHub\Assessment\Modules\Classes\Application\ClassService;
@@ -154,6 +157,9 @@ final class AssessmentApplicationFactory
             new ResultsController($resultService),
             new AdaptiveExamController($adaptiveConfigurationService, $adaptiveExamCatalogService, $adaptiveSessionStartService),
             new AdaptiveSessionController($adaptiveProgressService, $adaptiveResponseService),
+            new AdaptiveExamResultsSnapshotController(new AdaptiveExamResultsSnapshotService(
+                new RoutineAdaptiveExamResultsSnapshotRepository($gateway),
+            )),
         );
 
         $tokenVerifier = new HybridTokenSessionVerifier(

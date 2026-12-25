@@ -9,7 +9,12 @@ use ExamHub\SharedKernel\Http\Router;
 
 final class AdaptiveRoutes
 {
-    public static function register(Router $router, AdaptiveExamController $controller, AdaptiveSessionController $sessionController): void
+    public static function register(
+        Router $router,
+        AdaptiveExamController $controller,
+        AdaptiveSessionController $sessionController,
+        AdaptiveExamResultsSnapshotController $resultsSnapshotController,
+    ): void
     {
         $router->add('GET', '/exams/:id/adaptive-config', static fn (Request $request, array $params, ?array $user): array => $controller->getConfiguration($params, $user ?? []), true, ['admin', 'teacher']);
         $router->add('PUT', '/exams/:id/adaptive-config', static fn (Request $request, array $params, ?array $user): array => $controller->saveConfiguration($request, $params, $user ?? []), true, ['admin', 'teacher']);
@@ -18,5 +23,13 @@ final class AdaptiveRoutes
         $router->add('POST', '/adaptive-sessions/start', static fn (Request $request, array $params, ?array $user): array => $controller->startSession($request, $user ?? []), true, ['student']);
         $router->add('GET', '/adaptive-sessions/:id/next', static fn (Request $request, array $params, ?array $user): array => $sessionController->nextItem($params, $user ?? []), true, ['student']);
         $router->add('POST', '/adaptive-sessions/:id/responses', static fn (Request $request, array $params, ?array $user): array => $sessionController->submitResponse($request, $params, $user ?? []), true, ['student']);
+        $router->add(
+            'POST',
+            '/internal/psychometrics/exams/:id/adaptive-results',
+            static fn (Request $request, array $params): array => $resultsSnapshotController->getForOwner($request, $params),
+            false,
+            [],
+            true,
+        );
     }
 }

@@ -91,6 +91,13 @@ $unauthClassical = $app['router']->dispatch(
 if ($unauthClassical['status'] !== 401) {
     $failures[] = 'GET /psychometrics/exams/:id/classical must require authentication (401).';
 }
+$unauthAdaptiveResults = $app['router']->dispatch(
+    new Request('GET', '/psychometrics/exams/e1/adaptive-results', [], []),
+    static fn (): ?array => null,
+);
+if ($unauthAdaptiveResults['status'] !== 401) {
+    $failures[] = 'GET /psychometrics/exams/:id/adaptive-results must require authentication (401).';
+}
 
 if ($failures !== []) {
     fwrite(STDERR, implode("\n", $failures) . "\n");

@@ -79,8 +79,8 @@ $serviceRoutes = [
     'integrity' => GatewayRouteCatalog::routesForService(GatewayRouteCatalog::SERVICE_INTEGRITY),
 ];
 $totalServiceRoutes = array_sum(array_map('count', $serviceRoutes));
-if ($totalServiceRoutes !== 58) {
-    $failures[] = sprintf('Expected 58 routes across the 4 services (+1 gateway health = 59), got %d.', $totalServiceRoutes);
+if ($totalServiceRoutes !== 59) {
+    $failures[] = sprintf('Expected 59 routes across the 4 services (+1 gateway health = 60), got %d.', $totalServiceRoutes);
 }
 
 if ($failures !== []) {

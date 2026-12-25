@@ -8,6 +8,7 @@ use ExamHub\Assessment\Modules\Accommodations\Presentation\AccommodationRoutes;
 use ExamHub\Assessment\Modules\Accommodations\Presentation\AccommodationsController;
 use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveExamController;
 use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveSessionController;
+use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveExamResultsSnapshotController;
 use ExamHub\Assessment\Modules\Adaptive\Presentation\AdaptiveRoutes;
 use ExamHub\Assessment\Modules\Classes\Presentation\ClassRoutes;
 use ExamHub\Assessment\Modules\Classes\Presentation\ClassesController;
@@ -28,12 +29,13 @@ final class ModuleRegistry
         ResultsController $resultsController,
         AdaptiveExamController $adaptiveExamController,
         AdaptiveSessionController $adaptiveSessionController,
+        AdaptiveExamResultsSnapshotController $adaptiveExamResultsSnapshotController,
     ): void {
         HealthRoutes::register($router, $healthController);
         ClassRoutes::register($router, $classesController);
         AccommodationRoutes::register($router, $accommodationsController);
         ExamRoutes::register($router, $examsController);
         ResultRoutes::register($router, $resultsController);
-        AdaptiveRoutes::register($router, $adaptiveExamController, $adaptiveSessionController);
+        AdaptiveRoutes::register($router, $adaptiveExamController, $adaptiveSessionController, $adaptiveExamResultsSnapshotController);
     }
 }

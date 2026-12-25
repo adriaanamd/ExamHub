@@ -28,6 +28,8 @@ $tests = [
     __DIR__ . '/CalibrationSnapshotTest.php',
     __DIR__ . '/PsychometricServiceTest.php',
     __DIR__ . '/InvalidatedStudentLookupTest.php',
+    __DIR__ . '/AdaptiveResultsReportServiceTest.php',
+    __DIR__ . '/HttpAdaptiveResultsSnapshotLookupTest.php',
     __DIR__ . '/AnalyticsUseCasesTest.php',
 ];
 
