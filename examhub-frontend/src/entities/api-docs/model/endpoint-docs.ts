@@ -215,4 +215,28 @@ export const API_ENDPOINTS: EndpointDoc[] = [
       warnings: [],
     },
   },
+  {
+    id: 'adaptive-session-next',
+    method: 'GET',
+    path: '/api/adaptive-sessions/{session_id}/next',
+    group: 'Adaptive Examinations',
+    description: 'Student only. The server resumes the active question or selects and reserves exactly one next eligible item. Returns only student-safe question content; an exhausted session has status exhausted and no item.',
+    auth: true,
+    role: 'student',
+    responseExample: { status: 'item', sessionId: 'session-1', item: { id: 'q1', text: 'Which statement is true?', type: 'mcq', options: ['A', 'B'], topic: 'Logic' }, administeredCount: 2 },
+  },
+  {
+    id: 'adaptive-session-response',
+    method: 'POST',
+    path: '/api/adaptive-sessions/{session_id}/responses',
+    group: 'Adaptive Examinations',
+    description: 'Student only. Submit a response to the currently active item. Send an Idempotency-Key header for safe retries. The receipt does not reveal correctness, ability estimates, or calibration values.',
+    auth: true,
+    role: 'student',
+    requestBody: {
+      itemId: { type: 'string', required: true, description: 'Currently active item identifier' },
+      response: { type: 'JSON value', required: true, description: 'Student response value' },
+    },
+    responseExample: { status: 'accepted', itemId: 'q1' },
+  },
 ];

@@ -70,7 +70,7 @@ if (preg_match('/^\s*-\s*"800[1-4]:/m', $compose) === 1) {
     $failures[] = 'Internal microservices should not expose public host ports in docker-compose.yml.';
 }
 
-// 4. Verify all 56 canonical routes map cleanly to Nginx upstreams
+// 4. Verify all 58 canonical routes map cleanly to Nginx upstreams
 $serviceRoutes = [
     'identity' => GatewayRouteCatalog::routesForService(GatewayRouteCatalog::SERVICE_IDENTITY),
     'assessment' => GatewayRouteCatalog::routesForService(GatewayRouteCatalog::SERVICE_ASSESSMENT),
@@ -78,8 +78,8 @@ $serviceRoutes = [
     'integrity' => GatewayRouteCatalog::routesForService(GatewayRouteCatalog::SERVICE_INTEGRITY),
 ];
 $totalServiceRoutes = array_sum(array_map('count', $serviceRoutes));
-if ($totalServiceRoutes !== 55) {
-    $failures[] = sprintf('Expected 55 routes across the 4 services (+1 gateway health = 56), got %d.', $totalServiceRoutes);
+if ($totalServiceRoutes !== 57) {
+    $failures[] = sprintf('Expected 57 routes across the 4 services (+1 gateway health = 58), got %d.', $totalServiceRoutes);
 }
 
 if ($failures !== []) {

@@ -61,6 +61,8 @@ final class GatewayRouteCatalog
             ['method' => 'PUT', 'path' => '/api/exams/{id}/adaptive-config', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'POST', 'path' => '/api/exams/{id}/adaptive-config/publish', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['admin', 'teacher']],
             ['method' => 'POST', 'path' => '/api/adaptive-sessions/start', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['student']],
+            ['method' => 'GET', 'path' => '/api/adaptive-sessions/{id}/next', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['student']],
+            ['method' => 'POST', 'path' => '/api/adaptive-sessions/{id}/responses', 'service' => self::SERVICE_ASSESSMENT, 'auth' => true, 'roles' => ['student']],
 
             // Analytics and Reporting (8 routes)
             ['method' => 'GET', 'path' => '/api/admin/exams', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin']],

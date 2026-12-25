@@ -16,6 +16,7 @@ $tests = [
     __DIR__ . '/AdaptiveSessionDeliveryServiceTest.php',
     __DIR__ . '/AdaptiveNextItemServiceTest.php',
     __DIR__ . '/HttpAbilityEstimatorTest.php',
+    __DIR__ . '/AdaptiveSessionControllerTest.php',
     __DIR__ . '/AdaptiveConfigurationServiceTest.php',
     __DIR__ . '/AdaptiveSessionStartServiceTest.php',
     __DIR__ . '/ExamValidationTest.php',
