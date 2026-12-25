@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../services/integrity/bootstrap/autoload.php';
 use ExamHub\Analytics\Bootstrap\AnalyticsApplicationFactory;
 use ExamHub\Analytics\Modules\Psychometrics\Application\CalibrationJobProcessor;
 use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\PythonCalibrationProcess;
+use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\RoutinePsychometricRepository;
 use ExamHub\Analytics\Modules\Psychometrics\Application\InvalidatedStudentLookup;
 use ExamHub\Analytics\Modules\Psychometrics\Application\AdaptiveResultsSnapshotLookup;
 use ExamHub\Assessment\Bootstrap\AssessmentApplicationFactory;
@@ -344,12 +345,20 @@ PHP);
     $workerResult = $workerResultStatement->fetch(PDO::FETCH_ASSOC) ?: [];
     $workerPayloadCheck = $appPdo->prepare('SELECT COUNT(*) FROM psychometric_calibration_payloads WHERE calibration_run_id = ?');
     $workerPayloadCheck->execute([$workerRunId]);
+    $mappedWorkerResult = (new RoutinePsychometricRepository($appGateway))->getCalibration(
+        $workerRunId,
+        'teacher',
+        (string) $teacherUser['id'],
+    );
     if (($processedCalibration['status'] ?? '') !== 'converged'
         || ($workerResult['status'] ?? '') !== 'converged'
         || abs((float) ($workerResult['difficulty'] ?? 0.0) - 0.25) > 1e-12
         || abs((float) ($workerResult['difficultyStandardError'] ?? 0.0) - 0.2) > 1e-12
         || ($workerResult['eligibility'] ?? '') !== 'provisional'
-        || (int) $workerPayloadCheck->fetchColumn() !== 0) {
+        || (int) $workerPayloadCheck->fetchColumn() !== 0
+        || !is_array($mappedWorkerResult['run']['diagnostics'] ?? null)
+        || !is_array($mappedWorkerResult['items'][0]['parameterUncertainty'] ?? null)
+        || !is_array($mappedWorkerResult['items'][0]['fitStatistics'] ?? null)) {
         $failures[] = 'PHP worker result and terminal lifecycle did not persist against MariaDB: '
             . json_encode(['processed' => $processedCalibration, 'stored' => $workerResult], JSON_THROW_ON_ERROR);
     }

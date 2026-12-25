@@ -52,11 +52,40 @@ final class RoutinePsychometricRepository implements PsychometricRepository
     public function getCalibration(string $runId, string $role, string $userId): array
     {
         $sets = $this->gateway->callMulti('sp_psychometric_calibration_get_for_user', [$runId, $role, $userId]);
-        return ['run' => $sets[0][0] ?? null, 'items' => $sets[1] ?? []];
+        $run = $sets[0][0] ?? null;
+        if (is_array($run)) {
+            $run['configuration'] = self::decodeJsonObject($run['configuration'] ?? null);
+            $run['diagnostics'] = self::decodeJsonObject($run['diagnostics'] ?? null);
+        }
+        $items = $sets[1] ?? [];
+        foreach ($items as &$item) {
+            $item['parameterUncertainty'] = self::decodeJsonObject($item['parameterUncertainty'] ?? null);
+            $item['fitStatistics'] = self::decodeJsonObject($item['fitStatistics'] ?? null);
+        }
+        unset($item);
+        return ['run' => $run, 'items' => $items];
     }
 
     public function listItems(string $constructId, string $role, string $userId): array
     {
-        return $this->gateway->call('sp_psychometric_items_for_construct_user', [$constructId, $role, $userId]);
+        $items = $this->gateway->call('sp_psychometric_items_for_construct_user', [$constructId, $role, $userId]);
+        foreach ($items as &$item) {
+            $item['fitStatistics'] = self::decodeJsonObject($item['fitStatistics'] ?? null);
+        }
+        unset($item);
+        return $items;
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function decodeJsonObject(mixed $value): ?array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+        if (!is_string($value)) {
+            return null;
+        }
+        $decoded = json_decode($value, true);
+        return is_array($decoded) ? $decoded : null;
     }
 }
