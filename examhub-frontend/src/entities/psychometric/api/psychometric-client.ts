@@ -62,6 +62,27 @@ export interface AdaptiveExamSummary {
   sessionState: 'active' | 'completed' | 'invalidated' | 'expired' | string | null;
 }
 
+export interface AdaptiveResultsReport {
+  exam: { id: string; title: string; className: string; subject: string };
+  sessionCounts: { total: number; active: number; completed: number; invalidated: number; expired: number };
+  results: {
+    sampleSize: number;
+    meanRawPercentage: number | null;
+    meanAbility: number | null;
+    medianAbility: number | null;
+    sampleStandardDeviationAbility: number | null;
+    meanAbilityStandardError: number | null;
+    meanScaledScore: number | null;
+    meanScaledStandardError: number | null;
+    precisionMetCount: number;
+    precisionRate: number | null;
+    stoppingReasons: Record<string, number>;
+    abilityDistribution: { binWidth: number; bins: Array<{ range: string; count: number }> };
+  };
+  interpretation: string;
+  warnings: string[];
+}
+
 export interface AdaptiveStudentItem {
   id: string;
   text: string;
@@ -92,6 +113,9 @@ export interface AdaptiveNextResponse {
 
 export const psychometricApi = {
   listAdaptiveExams: () => request<AdaptiveExamSummary[]>('GET', '/adaptive-exams', undefined, true),
+
+  getAdaptiveResultsReport: (examId: string) =>
+    request<AdaptiveResultsReport>('GET', `/psychometrics/exams/${encodeURIComponent(examId)}/adaptive-results`, undefined, true),
 
   listConstructs: () => request<PsychometricConstruct[]>('GET', '/psychometrics/constructs', undefined, true),
 

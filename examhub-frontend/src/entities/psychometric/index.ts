@@ -2,6 +2,7 @@ export { psychometricApi } from './api/psychometric-client';
 export type {
   AdaptiveConfiguration,
   AdaptiveExamSummary,
+  AdaptiveResultsReport,
   AdaptiveNextResponse,
   AdaptiveSessionStart,
   AdaptiveStudentItem,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ClassicalTestTheorySection } from '@/features/analytics/classical-test-theory/ClassicalTestTheorySection';
 import { QuestionAnalyticsSection } from '@/features/analytics/question-analytics/QuestionAnalyticsSection';
+import { AdaptiveResultsSection } from '@/features/analytics/adaptive-results/AdaptiveResultsSection';
 
 export function TeacherAnalytics() {
   return (
@@ -12,6 +13,7 @@ export function TeacherAnalytics() {
 
       <QuestionAnalyticsSection audienceLabel="Teacher" />
       <ClassicalTestTheorySection />
+      <AdaptiveResultsSection />
     </div>
   );
 }

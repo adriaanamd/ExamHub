@@ -35,12 +35,13 @@ test('teacher can inspect CTT item and reliability statistics with sample warnin
 
   await page.goto('/teacher/analytics', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Classical test theory' })).toBeVisible();
-  await expect(page.getByText('Logic Midterm', { exact: true }).last()).toBeVisible();
-  await expect(page.getByText('KR-20 reliability')).toBeVisible();
-  await expect(page.getByText('0.42')).toBeVisible();
-  await expect(page.getByText('Which statement is logically equivalent to p implies q?')).toBeVisible();
-  await expect(page.getByText('75.0%')).toBeVisible();
-  await expect(page.getByText('Only four usable attempts; item estimates may be unstable.')).toBeVisible();
+  const cttReport = page.getByRole('region', { name: 'Classical test theory' });
+  await expect(cttReport.getByLabel('CTT examination')).toHaveValue('exam-1');
+  await expect(cttReport.getByText('KR-20 reliability')).toBeVisible();
+  await expect(cttReport.getByText('0.42')).toBeVisible();
+  await expect(cttReport.getByText('Which statement is logically equivalent to p implies q?')).toBeVisible();
+  await expect(cttReport.getByText('75.0%')).toBeVisible();
+  await expect(cttReport.getByText('Only four usable attempts; item estimates may be unstable.')).toBeVisible();
 
   await page.getByLabel('Missing response policy').selectOption('incorrect');
   await expect.poll(() => reportCalls.length).toBe(2);

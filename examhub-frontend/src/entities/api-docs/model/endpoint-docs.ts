@@ -216,6 +216,16 @@ export const API_ENDPOINTS: EndpointDoc[] = [
     },
   },
   {
+    id: 'adaptive-results-report',
+    method: 'GET',
+    path: '/api/psychometrics/exams/{id}/adaptive-results',
+    group: 'Adaptive Examinations',
+    description: 'Teacher or administrator only. Returns de-identified adaptive session counts, valid completed result summaries, construct-specific ability distribution, precision, and stopping reasons for an owned examination.',
+    auth: true,
+    role: 'admin / teacher',
+    responseExample: { exam: { id: 'exam-1', title: 'Adaptive Logic', subject: 'Logic' }, sessionCounts: { total: 4, active: 1, completed: 2, invalidated: 1, expired: 0 }, results: { sampleSize: 2, meanAbility: 0.5, precisionMetCount: 1, abilityDistribution: { binWidth: 0.5, bins: [{ range: '0.00 to < 0.50', count: 1 }] } }, warnings: [] },
+  },
+  {
     id: 'adaptive-exams-list',
     method: 'GET',
     path: '/api/adaptive-exams',

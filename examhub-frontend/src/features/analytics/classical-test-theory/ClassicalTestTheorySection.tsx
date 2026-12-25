@@ -98,12 +98,12 @@ export function ClassicalTestTheorySection() {
   const reportBusy = loadingExams || loadingReport;
 
   return (
-    <section className="space-y-4 rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:p-6">
+    <section aria-labelledby="classical-test-theory-heading" className="space-y-4 rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-indigo-100 p-2 text-indigo-700"><BarChart3 className="h-5 w-5" /></div>
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">Classical test theory</h2>
+            <h2 id="classical-test-theory-heading" className="text-lg font-semibold text-gray-900">Classical test theory</h2>
             <p className="mt-1 max-w-2xl text-sm text-gray-600">Response based item difficulty, discrimination, distractor use, and test reliability.</p>
           </div>
         </div>
