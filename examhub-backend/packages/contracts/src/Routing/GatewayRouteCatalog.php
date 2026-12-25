@@ -67,6 +67,11 @@ final class GatewayRouteCatalog
             ['method' => 'GET', 'path' => '/api/data/summary', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => []],
             ['method' => 'GET', 'path' => '/api/data/all', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => []],
             ['method' => 'GET', 'path' => '/api/docs/verify', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin']],
+            ['method' => 'GET', 'path' => '/api/psychometrics/constructs', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
+            ['method' => 'POST', 'path' => '/api/psychometrics/constructs', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
+            ['method' => 'GET', 'path' => '/api/psychometrics/constructs/{id}/items', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
+            ['method' => 'POST', 'path' => '/api/psychometrics/constructs/{id}/calibrations', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
+            ['method' => 'GET', 'path' => '/api/psychometrics/calibrations/{id}', 'service' => self::SERVICE_ANALYTICS, 'auth' => true, 'roles' => ['admin', 'teacher']],
 
             // Integrity and Audit (6 routes)
             ['method' => 'POST', 'path' => '/api/exams/{id}/violations', 'service' => self::SERVICE_INTEGRITY, 'auth' => true, 'roles' => ['student']],

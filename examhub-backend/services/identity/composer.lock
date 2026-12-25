@@ -12,7 +12,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/contracts",
-                "reference": "ddcbd1cfb7ebe83b17c62fe35f311e11e19e63ed"
+                "reference": "e1fb64c00141d292c1bc837cf39b41dd1d1f5cbe"
             },
             "require": {
                 "examhub/shared-kernel": "^1.0",
@@ -70,5 +70,5 @@
         "php": "^8.5.12"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }

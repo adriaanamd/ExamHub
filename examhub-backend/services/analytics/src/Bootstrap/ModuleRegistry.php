@@ -11,6 +11,8 @@ use ExamHub\Analytics\Modules\Docs\Presentation\DocsRoutes;
 use ExamHub\Analytics\Modules\Reports\Presentation\AdminAnalyticsController;
 use ExamHub\Analytics\Modules\Reports\Presentation\ReportRoutes;
 use ExamHub\Analytics\Modules\Reports\Presentation\ReportsController;
+use ExamHub\Analytics\Modules\Psychometrics\Presentation\PsychometricController;
+use ExamHub\Analytics\Modules\Psychometrics\Presentation\PsychometricRoutes;
 use ExamHub\SharedKernel\Http\Router;
 
 final class ModuleRegistry
@@ -22,10 +24,12 @@ final class ModuleRegistry
         ReportsController $reportsController,
         DataController $dataController,
         DocsController $docsController,
+        PsychometricController $psychometricController,
     ): void {
         HealthRoutes::register($router, $healthController);
         ReportRoutes::register($router, $adminController, $reportsController);
         DataRoutes::register($router, $dataController);
         DocsRoutes::register($router, $docsController);
+        PsychometricRoutes::register($router, $psychometricController);
     }
 }

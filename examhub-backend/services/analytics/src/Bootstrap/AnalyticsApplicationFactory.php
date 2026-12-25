@@ -14,6 +14,10 @@ use ExamHub\Analytics\Modules\Reports\Domain\QuestionAnalyticsCalculator;
 use ExamHub\Analytics\Modules\Reports\Infrastructure\RoutineReportRepository;
 use ExamHub\Analytics\Modules\Reports\Presentation\AdminAnalyticsController;
 use ExamHub\Analytics\Modules\Reports\Presentation\ReportsController;
+use ExamHub\Analytics\Modules\Psychometrics\Application\PsychometricService;
+use ExamHub\Analytics\Modules\Psychometrics\Domain\HistoricalResponseMatrixBuilder;
+use ExamHub\Analytics\Modules\Psychometrics\Infrastructure\RoutinePsychometricRepository;
+use ExamHub\Analytics\Modules\Psychometrics\Presentation\PsychometricController;
 use ExamHub\Analytics\Shared\AnalyticsRowMapper;
 use ExamHub\Contracts\Auth\HybridTokenSessionVerifier;
 use ExamHub\Contracts\Auth\TokenSessionVerifier;
@@ -49,6 +53,10 @@ final class AnalyticsApplicationFactory
 
         $reportRepository = new RoutineReportRepository($gateway, $mapper);
         $reportService = new ReportService($reportRepository, $dataService, new QuestionAnalyticsCalculator());
+        $psychometricService = new PsychometricService(
+            new RoutinePsychometricRepository($gateway),
+            new HistoricalResponseMatrixBuilder(),
+        );
 
         $docsService = new ApiDocsVerificationService();
 
@@ -60,6 +68,7 @@ final class AnalyticsApplicationFactory
             new ReportsController($reportService),
             new DataController($dataService),
             new DocsController($docsService),
+            new PsychometricController($psychometricService),
         );
 
         $httpTransport = new CurlHttpTransport();

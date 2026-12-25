@@ -160,6 +160,32 @@ try {
         $failures[] = 'Exam creation via sp_exams_create failed.';
     }
     $examId = (string) ($examResp['data']['id'] ?? '');
+    $constructResp = $analytics['router']->dispatch(
+        new Request('POST', '/psychometrics/constructs', [], [
+            'constructKey' => 'compat-psychometric', 'displayName' => 'Compatibility psychometrics',
+            'subject' => 'CompSci', 'description' => 'MariaDB API integration fixture',
+        ]),
+        static fn (): array => $teacherUser,
+    );
+    $apiConstructId = (string) ($constructResp['data']['id'] ?? '');
+    $constructList = $analytics['router']->dispatch(
+        new Request('GET', '/psychometrics/constructs', [], []),
+        static fn (): array => $teacherUser,
+    );
+    $constructItems = $analytics['router']->dispatch(
+        new Request('GET', "/psychometrics/constructs/{$apiConstructId}/items", [], []),
+        static fn (): array => $teacherUser,
+    );
+    $insufficientCalibration = $analytics['router']->dispatch(
+        new Request('POST', "/psychometrics/constructs/{$apiConstructId}/calibrations", [], ['examId' => $examId]),
+        static fn (): array => $teacherUser,
+    );
+    if ($constructResp['status'] !== 201 || $constructList['status'] !== 200
+        || !in_array($apiConstructId, array_column($constructList['data'] ?? [], 'id'), true)
+        || $constructItems['status'] !== 200 || ($constructItems['data'] ?? null) !== []
+        || $insufficientCalibration['status'] !== 422) {
+        $failures[] = 'Owner-scoped psychometric construct and calibration feasibility endpoints failed.';
+    }
 
     // Adaptive session read model and response transaction must run on the same MariaDB schema.
     $constructId = '10000000-0000-4000-8000-000000000001';
