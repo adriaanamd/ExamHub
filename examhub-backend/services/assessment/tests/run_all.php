@@ -5,6 +5,7 @@ declare(strict_types=1);
 $tests = [
     __DIR__ . '/AssessmentDomainTest.php',
     __DIR__ . '/AdaptiveExamConfigurationTest.php',
+    __DIR__ . '/MaximumInformationSelectorTest.php',
     __DIR__ . '/ExamValidationTest.php',
     __DIR__ . '/ResultAttemptIdempotencyTest.php',
 ];
@@ -18,4 +19,5 @@ foreach ($tests as $test) {
 }
 
 fwrite(STDOUT, "All Assessment service tests passed.\n");
+
 
